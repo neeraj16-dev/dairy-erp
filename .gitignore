@@ -8,6 +8,7 @@ backend/**/target
 backend/**/.idea
 backend/**/.mvn
 backend/**/build
+backend/**/application-local.properties
 
 # ---------- IDE ----------
 .idea
