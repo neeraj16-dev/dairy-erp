@@ -1,0 +1,138 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  AreaChart,
+  Box,
+  Briefcase,
+  Contact,
+  CreditCard,
+  Droplets,
+  FileText,
+  HelpCircle,
+  LayoutDashboard,
+  Package,
+  Settings,
+  Truck,
+  Users,
+} from "lucide-react";
+
+import {
+  SidebarProvider,
+  Sidebar,
+  SidebarHeader,
+  SidebarContent,
+  SidebarFooter,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarInset,
+} from "@/components/ui/sidebar";
+import { Topbar } from "@/components/app/topbar";
+import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
+
+const navItems = {
+  general: [
+    { href: "/", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/farmers", label: "Farmers", icon: Users },
+    { href: "/milk-collection", label: "Milk Collection", icon: Droplets },
+    { href: "/transport", label: "Transport", icon: Truck },
+    { href: "/stock", label: "Stock", icon: Package },
+  ],
+  management: [
+    { href: "/products", label: "Products", icon: Package },
+    { href: "/customers", label: "Customers", icon: Contact },
+    { href: "/billing", label: "Billing", icon: CreditCard },
+    { href: "/employees", label: "Employees", icon: Briefcase },
+  ],
+  reports: [
+    { href: "/reports", label: "Reports", icon: FileText },
+    { href: "/statistics", label: "Statistics", icon: AreaChart },
+  ],
+  system: [
+    { href: "/settings", label: "Settings", icon: Settings },
+    { href: "/help", label: "Help & Support", icon: HelpCircle },
+  ],
+};
+
+
+export default function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const pathname = usePathname();
+
+  const renderNavSection = (items: { href: string; label: string; icon: React.ElementType }[]) => (
+    <SidebarMenu className="px-4">
+      {items.map((item) => (
+        <SidebarMenuItem key={item.label}>
+          <SidebarMenuButton asChild isActive={pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href))} tooltip={item.label}
+            className="text-foreground data-[active=true]:text-primary-foreground data-[active=true]:bg-primary"
+          >
+            <Link href={item.href}>
+              <item.icon />
+              <span>{item.label}</span>
+            </Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      ))}
+    </SidebarMenu>
+  );
+
+  return (
+    <SidebarProvider>
+      <Sidebar>
+        <SidebarHeader>
+          <Link href="/" className="flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
+              <Box className="h-5 w-5 text-primary-foreground" />
+            </div>
+            <span className="text-lg font-bold text-foreground">Dairy ERP</span>
+          </Link>
+        </SidebarHeader>
+        <SidebarContent>
+          <div className="flex flex-col gap-2">
+            <div>
+              <p className="mb-2 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">General</p>
+              {renderNavSection(navItems.general)}
+            </div>
+            <Separator />
+            <div>
+              <p className="mb-2 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Management</p>
+              {renderNavSection(navItems.management)}
+            </div>
+            <Separator/>
+            <div>
+              <p className="mb-2 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Reports</p>
+              {renderNavSection(navItems.reports)}
+            </div>
+          </div>
+
+        </SidebarContent>
+        <SidebarFooter>
+          <Separator />
+          <SidebarMenu className="px-4">
+            {navItems.system.map((item) => (
+              <SidebarMenuItem key={item.label}>
+                <SidebarMenuButton asChild isActive={pathname === item.href} tooltip={item.label} className="text-foreground data-[active=true]:text-primary-foreground data-[active=true]:bg-primary">
+                  <Link href={item.href}>
+                    <item.icon />
+                    <span>{item.label}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </SidebarFooter>
+      </Sidebar>
+      <SidebarInset>
+        <Topbar title="Dashboard Overview" />
+        <main className="p-4 lg:p-6">{children}</main>
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}
