@@ -1,0 +1,112 @@
+package com.dairy.backend.farmer;
+
+import com.dairy.backend.auth.User;
+import com.dairy.backend.auth.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+import com.dairy.backend.farmer.dto.FarmerResponse;
+import com.dairy.backend.farmer.dto.FarmerRequest;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class FarmerService {
+
+    private final FarmerRepository farmerRepository;
+    private final UserRepository userRepository;
+
+    // 🔥 SAME LOGIC as your getCurrentProfile()
+    private User getCurrentUser() {
+        String username = SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getName();
+
+        return userRepository.findByUsername(username)
+                .orElseThrow();
+    }
+
+    // 🔸 ADD FARMER
+    public FarmerResponse addFarmer(FarmerRequest request) {
+        User user = getCurrentUser();
+
+        Farmer farmer = Farmer.builder()
+                .name(request.getName())
+                .village(request.getVillage())
+                .address(request.getAddress())
+                .phone(request.getPhone())
+                .joinDate(request.getJoinDate())
+                .status(request.getStatus() != null ? request.getStatus() : FarmerStatus.ACTIVE)
+                .user(user)
+                .farmerCode(generateFarmerCode(user))
+                .build();
+
+        return FarmerMapper.toResponse(farmerRepository.save(farmer));
+    }
+
+    // 🔸 GET FARMERS (WITH SEARCH)
+    public List<FarmerResponse> getMyFarmers(String search) {
+        User user = getCurrentUser();
+
+        List<Farmer> farmers;
+
+        if (search != null && !search.isEmpty()) {
+            farmers = farmerRepository
+                    .findByUserIdAndNameContainingIgnoreCaseOrUserIdAndVillageContainingIgnoreCaseOrUserIdAndPhoneContainingIgnoreCaseOrUserIdAndFarmerCodeContainingIgnoreCase(
+                            user.getId(), search,
+                            user.getId(), search,
+                            user.getId(), search,
+                            user.getId(), search
+                    );
+        } else {
+            farmers = farmerRepository.findByUserId(user.getId());
+        }
+
+        return farmers.stream()
+                .map(FarmerMapper::toResponse)
+                .toList();
+    }
+
+    // 🔸 UPDATE FARMER
+    public FarmerResponse updateFarmer(Long id, FarmerRequest request) {
+        User user = getCurrentUser();
+
+        Farmer existing = farmerRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Farmer not found"));
+
+        if (!existing.getUser().getId().equals(user.getId())) {
+            throw new RuntimeException("Not allowed");
+        }
+
+        existing.setName(request.getName());
+        existing.setVillage(request.getVillage());
+        existing.setAddress(request.getAddress());
+        existing.setPhone(request.getPhone());
+        existing.setJoinDate(request.getJoinDate());
+        existing.setStatus(request.getStatus());
+
+        return FarmerMapper.toResponse(farmerRepository.save(existing));
+    }
+
+    // 🔸 DELETE FARMER
+    public void deleteFarmer(Long id) {
+        User user = getCurrentUser();
+
+        Farmer farmer = farmerRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Farmer not found"));
+
+        if (!farmer.getUser().getId().equals(user.getId())) {
+            throw new RuntimeException("Not allowed");
+        }
+
+        farmerRepository.delete(farmer);
+    }
+
+    // 🔥 Farmer Code per user
+    private String generateFarmerCode(User user) {
+        long count = farmerRepository.countByUserId(user.getId()) + 1;
+        return "F" + String.format("%03d", count);
+    }
+}
