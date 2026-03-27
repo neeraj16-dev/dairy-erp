@@ -33,8 +33,8 @@ import type { ProductStockEntry } from "@/lib/types";
 
 // Mock Data
 const initialStock: ProductStockEntry[] = [
-  { id: '1', productName: 'Milk Packet', quantity: 200, lastUpdated: new Date().toISOString().split('T')[0], milkTypeUsed: 'Cow', milkQuantityUsed: 100 },
-  { id: '2', productName: 'Curd', quantity: 50, lastUpdated: new Date().toISOString().split('T')[0], milkTypeUsed: 'Buffalo', milkQuantityUsed: 75 },
+  { id: '1', productName: 'Milk Packet', quantity: 200, lastUpdated: '2026-03-27', milkTypeUsed: 'Cow', milkQuantityUsed: 100 },
+  { id: '2', productName: 'Curd', quantity: 50, lastUpdated: '2026-03-27', milkTypeUsed: 'Buffalo', milkQuantityUsed: 75 },
   { id: '3', productName: 'Paneer', quantity: 20, lastUpdated: '2024-05-19', milkTypeUsed: 'Cow', milkQuantityUsed: 120 },
   { id: '4', productName: 'Ghee', quantity: 30, lastUpdated: '2024-05-18', milkTypeUsed: 'Mixed', milkQuantityUsed: 300 },
   { id: '5', productName: 'Butter', quantity: 40, lastUpdated: '2024-05-19', milkTypeUsed: 'Cow', milkQuantityUsed: 160 },
@@ -194,7 +194,7 @@ export function ProductStockTable() {
                   <TableRow key={entry.id} className="hover:bg-muted/50">
                     <TableCell className="font-medium">{entry.productName}</TableCell>
                     <TableCell>{entry.quantity} {entry.productName === 'Milk Packet' ? 'packets' : 'kg'}</TableCell>
-                    <TableCell>{new Date(entry.lastUpdated).toLocaleDateString()}</TableCell>
+                    <TableCell suppressHydrationWarning>{new Date(entry.lastUpdated).toLocaleDateString()}</TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu modal={false}>
                         <DropdownMenuTrigger asChild>

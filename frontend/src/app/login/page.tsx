@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import styles from "./page.module.css";
 
 export default function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const router = useRouter();
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -22,14 +24,29 @@ export default function LoginPage() {
       });
 
       if (response.ok) {
-        const data = await response.json();
-        // Check if token exists in the returned JSON object and store it
-        if (data && data.token) {
-          localStorage.setItem("token", data.token);
+        let token = "";
+        
+        const contentType = response.headers.get("content-type");
+        if (contentType && contentType.includes("application/json")) {
+          const data = await response.json();
+          // Adjust based on the exact key your backend returns, common ones are token, accessToken, jwt
+          token = data.token || data.accessToken || data.jwt; 
+        } else {
+          // If the backend returns just the token string directly
+          token = await response.text();
         }
-        alert("Login successful!");
+
+        if (token) {
+          localStorage.setItem("token", token);
+          // Set cookie so that Next.js middleware or server components can read it if necessary
+          document.cookie = `token=${token}; path=/; max-age=86400`; // 1 day
+          
+          router.push("/"); 
+        } else {
+          alert("Login successful, but no token was returned from server.");
+        }
       } else {
-        alert("Login failed! Please check your credentials.");
+        alert("Invalid credentials");
       }
     } catch (error) {
       console.error("Login error:", error);
