@@ -36,7 +36,7 @@ import { cn } from "@/lib/utils";
 
 const navItems = {
   general: [
-    { href: "/", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { href: "/farmers", label: "Farmers", icon: Users },
     { href: "/milk-collection", label: "Milk Collection", icon: Droplets },
     { href: "/transport", label: "Transport", icon: Truck },
@@ -87,7 +87,7 @@ export default function DashboardLayout({
     <SidebarProvider>
       <Sidebar>
         <SidebarHeader>
-          <Link href="/" className="flex items-center gap-2">
+          <Link href="/dashboard" className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
               <Box className="h-5 w-5 text-primary-foreground" />
             </div>
