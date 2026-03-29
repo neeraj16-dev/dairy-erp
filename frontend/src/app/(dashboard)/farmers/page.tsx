@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Plus, Search, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,22 +25,63 @@ import { FarmerDialog } from "@/components/app/farmer-dialog";
 import { DeleteFarmerDialog } from "@/components/app/delete-farmer-dialog";
 import type { Farmer } from "@/lib/types";
 
-// Mock Data
-const initialFarmers: Farmer[] = [
-  { id: '1', code: "F001", name: "Sunil Kumar", village: "Rampur", phone: "9876543210", status: "Active", joinDate: "2023-01-15", address: "123 Main St, Rampur" },
-  { id: '2', code: "F002", name: "Anita Desai", village: "Sitapur", phone: "9876543211", status: "Active", joinDate: "2023-02-20", address: "456 Oak Ave, Sitapur" },
-  { id: '3', code: "F003", name: "Rajesh Singh", village: "Govindpur", phone: "9876543212", status: "Inactive", joinDate: "2023-03-10", address: "789 Pine Ln, Govindpur" },
-  { id: '4', code: "F004", name: "Priya Sharma", village: "Rampur", phone: "9876543213", status: "Active", joinDate: "2023-04-05", address: "101 Maple Dr, Rampur" },
-  { id: '5', code: "F005", name: "Amit Patel", village: "Alipur", phone: "9876543214", status: "Active", joinDate: "2023-05-12", address: "212 Birch Rd, Alipur" },
-  { id: '6', code: "F006", name: "Meena Kumari", village: "Sitapur", phone: "9876543215", status: "Inactive", joinDate: "2023-06-18", address: "321 Cedar Blvd, Sitapur" },
-];
-
 export default function FarmersPage() {
-  const [farmers, setFarmers] = useState(initialFarmers);
+  const [farmers, setFarmers] = useState<Farmer[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [currentPage, setCurrentPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalElements, setTotalElements] = useState(0);
+
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedFarmer, setSelectedFarmer] = useState<Farmer | null>(null);
+
+  const fetchFarmers = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const url = new URL("http://localhost:8080/api/farmers");
+      url.searchParams.append("page", currentPage.toString());
+      url.searchParams.append("size", "10");
+      if (searchTerm) {
+        url.searchParams.append("search", searchTerm);
+      }
+
+      const res = await fetch(url.toString(), {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          setFarmers(data);
+          setTotalElements(data.length);
+          setTotalPages(Math.ceil(data.length / 10));
+        } else if (data && Array.isArray(data.content)) {
+          setFarmers(data.content);
+          setTotalElements(data.totalElements || data.content.length);
+          setTotalPages(data.totalPages || Math.ceil((data.totalElements || data.content.length) / 10));
+        } else if (data && Array.isArray(data.data)) {
+          setFarmers(data.data);
+          setTotalElements(data.total || data.data.length);
+          setTotalPages(data.last_page || Math.ceil((data.total || data.data.length) / 10));
+        }
+      }
+    } catch (error) {
+      console.error("Failed to fetch farmers:", error);
+    }
+  };
+
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [searchTerm]);
+
+  useEffect(() => {
+    const delayDebounceFn = setTimeout(() => {
+      fetchFarmers();
+    }, 300);
+    return () => clearTimeout(delayDebounceFn);
+  }, [searchTerm, currentPage]);
 
   const handleAdd = () => {
     setSelectedFarmer(null);
@@ -57,30 +98,63 @@ export default function FarmersPage() {
     setIsDeleteDialogOpen(true);
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (selectedFarmer) {
-      setFarmers(farmers.filter((f) => f.id !== selectedFarmer.id));
-      setIsDeleteDialogOpen(false);
-      setSelectedFarmer(null);
+      try {
+        const token = localStorage.getItem("token");
+        const res = await fetch(`http://localhost:8080/api/farmers/${selectedFarmer.id}`, {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        if (res.ok) {
+          setFarmers(farmers.filter((f) => f.id !== selectedFarmer.id));
+          setIsDeleteDialogOpen(false);
+          setSelectedFarmer(null);
+        }
+      } catch (error) {
+        console.error("Failed to delete farmer:", error);
+      }
     }
   };
 
-  const handleSave = (farmerData: Omit<Farmer, 'id' | 'code'>) => {
-    if (selectedFarmer) {
-      // Edit
-      setFarmers(farmers.map((f) => (f.id === selectedFarmer.id ? { ...selectedFarmer, ...farmerData } : f)));
-    } else {
-      // Add
-      const newId = (farmers.length > 0 ? Math.max(...farmers.map(f => parseInt(f.id, 10))) : 0) + 1;
-      const newFarmer: Farmer = {
-        ...farmerData,
-        id: newId.toString(),
-        code: `F${(newId).toString().padStart(3, '0')}`
-      };
-      setFarmers([...farmers, newFarmer]);
+  const handleSave = async (farmerData: Omit<Farmer, 'id' | 'farmerCode'>) => {
+    try {
+      const token = localStorage.getItem("token");
+      if (selectedFarmer) {
+        // Edit
+        const res = await fetch(`http://localhost:8080/api/farmers/${selectedFarmer.id}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(farmerData),
+        });
+        if (res.ok) {
+          fetchFarmers(); // Refresh to get updated data
+        }
+      } else {
+        // Add
+        const res = await fetch("http://localhost:8080/api/farmers", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(farmerData),
+        });
+        if (res.ok) {
+          fetchFarmers(); // Refresh to get new ID and Code
+        }
+      }
+    } catch (error) {
+      console.error("Failed to save farmer:", error);
+    } finally {
+      setIsDialogOpen(false);
+      setSelectedFarmer(null);
     }
-    setIsDialogOpen(false);
-    setSelectedFarmer(null);
   };
 
   const onFarmerDialogOpenChange = (open: boolean) => {
@@ -90,13 +164,7 @@ export default function FarmersPage() {
     }
   };
 
-  const filteredFarmers = farmers.filter(
-    (farmer) =>
-      farmer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      farmer.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      farmer.village.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      farmer.phone.includes(searchTerm)
-  );
+  const filteredFarmers = farmers;
 
   return (
     <>
@@ -136,15 +204,15 @@ export default function FarmersPage() {
             <TableBody>
               {filteredFarmers.map((farmer) => (
                 <TableRow key={farmer.id} className="hover:bg-muted/50">
-                  <TableCell className="font-medium">{farmer.code}</TableCell>
+                  <TableCell className="font-medium">{farmer.farmerCode}</TableCell>
                   <TableCell>{farmer.name}</TableCell>
                   <TableCell>{farmer.village}</TableCell>
                   <TableCell>{farmer.phone}</TableCell>
                   <TableCell>
                     <Badge
-                      variant={farmer.status === "Active" ? "default" : "destructive"}
+                      variant={farmer.status === "ACTIVE" ? "default" : "destructive"}
                       className={
-                        farmer.status === "Active"
+                        farmer.status === "ACTIVE"
                           ? "bg-success/20 text-success border-success/20 hover:bg-success/30"
                           : "bg-destructive/20 text-destructive border-destructive/20 hover:bg-destructive/30"
                       }
@@ -181,6 +249,35 @@ export default function FarmersPage() {
           </Table>
         </CardContent>
       </Card>
+
+      {totalElements > 10 && (
+        <div className="flex items-center justify-between mt-4">
+          <p className="text-sm text-muted-foreground">
+            Showing {currentPage * 10 + 1} to {Math.min((currentPage + 1) * 10, totalElements)} of {totalElements} entries
+          </p>
+          <div className="flex items-center space-x-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
+              disabled={currentPage === 0}
+            >
+              Previous
+            </Button>
+            <div className="text-sm font-medium">
+              Page {currentPage + 1} of {totalPages}
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage((p) => Math.min(totalPages - 1, p + 1))}
+              disabled={currentPage >= totalPages - 1}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
 
       <FarmerDialog
         isOpen={isDialogOpen}

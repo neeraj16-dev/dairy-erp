@@ -1,19 +1,29 @@
 package com.dairy.backend.farmer;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
 
 public interface FarmerRepository extends JpaRepository<Farmer, Long> {
 
-    List<Farmer> findByUserId(Long userId);
+    Page<Farmer> findByUserId(Long userId, Pageable pageable);
 
     long countByUserId(Long userId);
 
-    List<Farmer> findByUserIdAndNameContainingIgnoreCaseOrUserIdAndVillageContainingIgnoreCaseOrUserIdAndPhoneContainingIgnoreCaseOrUserIdAndFarmerCodeContainingIgnoreCase(
-            Long userId1, String name,
-            Long userId2, String village,
-            Long userId3, String phone,
-            Long userId4, String code
-    );
+    @Query("""
+        SELECT f FROM Farmer f
+        WHERE f.user.id = :userId AND (
+            LOWER(f.name) LIKE LOWER(CONCAT('%', :search, '%')) OR
+            LOWER(f.village) LIKE LOWER(CONCAT('%', :search, '%')) OR
+            LOWER(f.phone) LIKE LOWER(CONCAT('%', :search, '%')) OR
+            LOWER(f.farmerCode) LIKE LOWER(CONCAT('%', :search, '%'))
+        )
+    """)
+    Page<Farmer> searchFarmers(Long userId, String search, Pageable pageable);
+
+    @Query("SELECT MAX(f.farmerCode) FROM Farmer f WHERE f.user.id = :userId")
+    String findMaxFarmerCode(Long userId);
 }

@@ -1,10 +1,10 @@
 export type Farmer = {
-  id: string;
-  code: string;
+  id: number;
+  farmerCode: string;
   name: string;
   village: string;
   phone: string;
-  status: 'Active' | 'Inactive';
+  status: 'ACTIVE' | 'INACTIVE';
   joinDate: string;
   address: string;
 };

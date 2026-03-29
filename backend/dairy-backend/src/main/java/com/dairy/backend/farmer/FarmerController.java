@@ -1,6 +1,7 @@
 package com.dairy.backend.farmer;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
 import com.dairy.backend.farmer.dto.FarmerResponse;
 import com.dairy.backend.farmer.dto.FarmerRequest;
@@ -21,9 +22,12 @@ public class FarmerController {
     }
 
     @GetMapping
-    public List<FarmerResponse> getFarmers(
-            @RequestParam(required = false) String search) {
-        return farmerService.getMyFarmers(search);
+    public Page<FarmerResponse> getFarmers(
+            @RequestParam(required = false, defaultValue = "") String search,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return farmerService.getMyFarmers(search, page, size);
     }
 
     @PutMapping("/{id}")
