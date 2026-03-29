@@ -3,6 +3,9 @@ package com.dairy.backend.farmer;
 import com.dairy.backend.auth.User;
 import com.dairy.backend.auth.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import com.dairy.backend.farmer.dto.FarmerResponse;
@@ -47,26 +50,24 @@ public class FarmerService {
     }
 
     // 🔸 GET FARMERS (WITH SEARCH)
-    public List<FarmerResponse> getMyFarmers(String search) {
+    public Page<FarmerResponse> getMyFarmers(String search, int page, int size) {
         User user = getCurrentUser();
 
-        List<Farmer> farmers;
+        Pageable pageable = PageRequest.of(page, size);
 
-        if (search != null && !search.isEmpty()) {
-            farmers = farmerRepository
-                    .findByUserIdAndNameContainingIgnoreCaseOrUserIdAndVillageContainingIgnoreCaseOrUserIdAndPhoneContainingIgnoreCaseOrUserIdAndFarmerCodeContainingIgnoreCase(
-                            user.getId(), search,
-                            user.getId(), search,
-                            user.getId(), search,
-                            user.getId(), search
-                    );
+        Page<Farmer> farmersPage;
+
+        if (search != null && !search.trim().isEmpty()) {
+            farmersPage = farmerRepository.searchFarmers(
+                    user.getId(),
+                    search.trim(),
+                    pageable
+            );
         } else {
-            farmers = farmerRepository.findByUserId(user.getId());
+            farmersPage = farmerRepository.findByUserId(user.getId(), pageable);
         }
 
-        return farmers.stream()
-                .map(FarmerMapper::toResponse)
-                .toList();
+        return farmersPage.map(FarmerMapper::toResponse);
     }
 
     // 🔸 UPDATE FARMER
@@ -106,7 +107,13 @@ public class FarmerService {
 
     // 🔥 Farmer Code per user
     private String generateFarmerCode(User user) {
-        long count = farmerRepository.countByUserId(user.getId()) + 1;
-        return "F" + String.format("%03d", count);
+        String maxCode = farmerRepository.findMaxFarmerCode(user.getId());
+
+        if (maxCode == null) {
+            return "F001";
+        }
+
+        int num = Integer.parseInt(maxCode.substring(1));
+        return "F" + String.format("%03d", num + 1);
     }
 }

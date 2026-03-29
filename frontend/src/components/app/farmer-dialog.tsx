@@ -48,8 +48,8 @@ const formSchema = z.object({
   village: z.string().min(1, "Village is required"),
   address: z.string().min(1, "Address is required"),
   phone: z.string().regex(/^\d{10}$/, "Phone number must be 10 digits"),
-  joinDate: z.date({ required_error: "Join date is required." }),
-  status: z.enum(["Active", "Inactive"]),
+  joinDate: z.string().min(1, "Join date is required"),
+  status: z.enum(["ACTIVE", "INACTIVE"]),
 });
 
 type FarmerFormValues = z.infer<typeof formSchema>;
@@ -57,7 +57,7 @@ type FarmerFormValues = z.infer<typeof formSchema>;
 interface FarmerDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onSave: (farmer: Omit<Farmer, 'id' | 'code'>) => void;
+  onSave: (farmer: Omit<Farmer, 'id' | 'farmerCode'>) => void;
   farmer: Farmer | null;
 }
 
@@ -74,7 +74,8 @@ export function FarmerDialog({
       village: "",
       address: "",
       phone: "",
-      status: "Active",
+      status: "ACTIVE",
+      joinDate: format(new Date(), "yyyy-MM-dd"),
     },
   });
 
@@ -87,7 +88,7 @@ export function FarmerDialog({
                 address: farmer.address,
                 phone: farmer.phone,
                 status: farmer.status,
-                joinDate: new Date(farmer.joinDate),
+                joinDate: farmer.joinDate,
             });
         } else {
             form.reset({
@@ -95,18 +96,15 @@ export function FarmerDialog({
                 village: "",
                 address: "",
                 phone: "",
-                status: "Active",
-                joinDate: new Date(),
+                status: "ACTIVE",
+                joinDate: format(new Date(), "yyyy-MM-dd"),
             });
         }
     }
   }, [farmer, form, isOpen]);
 
   const onSubmit = (data: FarmerFormValues) => {
-    onSave({
-      ...data,
-      joinDate: format(data.joinDate, "yyyy-MM-dd"),
-    });
+    onSave(data);
   };
 
   return (
@@ -121,7 +119,7 @@ export function FarmerDialog({
               {farmer && (
                 <div className="grid grid-cols-4 items-center gap-4">
                   <Label className="text-right">Farmer Code</Label>
-                  <Input value={farmer.code} disabled className="col-span-3 bg-muted" />
+                  <Input value={farmer.farmerCode} disabled className="col-span-3 bg-muted" />
                 </div>
               )}
               <FormField
@@ -182,34 +180,9 @@ export function FarmerDialog({
                 render={({ field }) => (
                   <FormItem className="grid grid-cols-4 items-center gap-4">
                     <FormLabel className="text-right">Join Date</FormLabel>
-                    <Popover modal={false}>
-                      <PopoverTrigger asChild>
-                        <FormControl className="col-span-3">
-                          <Button
-                            variant={"outline"}
-                            className={cn(
-                              "w-full justify-start text-left font-normal",
-                              !field.value && "text-muted-foreground"
-                            )}
-                          >
-                            <CalendarIcon className="mr-2 h-4 w-4" />
-                            {field.value ? (
-                              format(field.value, "PPP")
-                            ) : (
-                              <span>Pick a date</span>
-                            )}
-                          </Button>
-                        </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar
-                          mode="single"
-                          selected={field.value}
-                          onSelect={field.onChange}
-                          initialFocus
-                        />
-                      </PopoverContent>
-                    </Popover>
+                    <FormControl className="col-span-3">
+                      <Input type="date" {...field} />
+                    </FormControl>
                     <FormMessage className="col-span-4 col-start-2" />
                   </FormItem>
                 )}
@@ -220,15 +193,15 @@ export function FarmerDialog({
                 render={({ field }) => (
                   <FormItem className="grid grid-cols-4 items-center gap-4">
                     <FormLabel className="text-right">Status</FormLabel>
-                    <Select modal={false} onValueChange={field.onChange} value={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl className="col-span-3">
                         <SelectTrigger>
                           <SelectValue placeholder="Select a status" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="Active">Active</SelectItem>
-                        <SelectItem value="Inactive">Inactive</SelectItem>
+                        <SelectItem value="ACTIVE">Active</SelectItem>
+                        <SelectItem value="INACTIVE">Inactive</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage className="col-span-4 col-start-2" />
