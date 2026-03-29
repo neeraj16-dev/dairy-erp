@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { User, Lock, ShieldCheck, Fingerprint, Smartphone, Cloud } from "lucide-react";
 import styles from "./page.module.css";
 
 export default function LoginPage() {
+  const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -29,6 +31,7 @@ export default function LoginPage() {
           localStorage.setItem("token", data.token);
         }
         alert("Login successful!");
+        router.push("/dashboard");
       } else {
         alert("Login failed! Please check your credentials.");
       }
