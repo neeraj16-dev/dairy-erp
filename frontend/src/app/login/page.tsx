@@ -28,19 +28,31 @@ export default function LoginPage() {
       });
 
       if (response.ok) {
-        const data = await response.json();
-        if (data && data.token) {
-          localStorage.setItem("token", data.token);
-          document.cookie = `token=${data.token}; path=/; max-age=86400; SameSite=Strict`;
+        let token = "";
+
+        const contentType = response.headers.get("content-type");
+        if (contentType && contentType.includes("application/json")) {
+          const data = await response.json();
+          token = data.token || data.accessToken || data.jwt;
+        } else {
+          token = await response.text();
         }
-        router.push("/dashboard");
+
+        if (token) {
+          localStorage.setItem("token", token);
+          document.cookie = `token=${token}; path=/; max-age=86400; SameSite=Strict`;
+
+          router.push("/dashboard");
+        } else {
+          setErrorMessage("Login successful, but no token returned.");
+        }
       } else {
         setErrorMessage("Invalid credentials. Please try again.");
-        setIsLoading(false);
       }
     } catch (error) {
       console.error("Login error:", error);
       setErrorMessage("Network error. Could not reach server.");
+    } finally {
       setIsLoading(false);
     }
   };
@@ -129,7 +141,7 @@ export default function LoginPage() {
             {/* Abstract Background Shapes */}
             <div className={styles.blob1}></div>
             <div className={styles.blob2}></div>
-            
+
             {/* Main graphic */}
             <div className={styles.phoneMockup}>
               <div className={styles.phoneScreen}>
@@ -146,7 +158,7 @@ export default function LoginPage() {
               <Lock size={20} className={styles.floatingIcon} />
               <span>Secured</span>
             </div>
-            
+
             <div className={styles.floatingCard2}>
               <Smartphone size={20} className={styles.floatingIcon} />
               <span>Authenticated</span>
