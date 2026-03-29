@@ -11,10 +11,12 @@ export default function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    setErrorMessage("");
 
     try {
       const response = await fetch("http://localhost:8080/api/auth/login", {
@@ -29,16 +31,16 @@ export default function LoginPage() {
         const data = await response.json();
         if (data && data.token) {
           localStorage.setItem("token", data.token);
+          document.cookie = `token=${data.token}; path=/; max-age=86400; SameSite=Strict`;
         }
-        alert("Login successful!");
         router.push("/dashboard");
       } else {
-        alert("Login failed! Please check your credentials.");
+        setErrorMessage("Invalid credentials. Please try again.");
+        setIsLoading(false);
       }
     } catch (error) {
       console.error("Login error:", error);
-      alert("Login failed! Network error. Could not reach server.");
-    } finally {
+      setErrorMessage("Network error. Could not reach server.");
       setIsLoading(false);
     }
   };
@@ -60,6 +62,11 @@ export default function LoginPage() {
             </p>
 
             <form onSubmit={handleLogin} className={styles.form}>
+              {errorMessage && (
+                <div style={{ color: '#dc2626', backgroundColor: '#fee2e2', padding: '10px', borderRadius: '6px', marginBottom: '16px', fontSize: '14px', border: '1px solid #fecaca' }}>
+                  {errorMessage}
+                </div>
+              )}
               <div className={styles.inputGroup}>
                 <div className={styles.inputWrapper}>
                   <User className={styles.inputIcon} size={20} />
