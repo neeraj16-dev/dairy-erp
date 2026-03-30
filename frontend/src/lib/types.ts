@@ -21,11 +21,10 @@ export type MilkCollectionEntry = {
   status: 'Paid' | 'Pending';
 };
 
-export type ProductStockEntry = {
+export type MilkAdjustmentEntry = {
   id: string;
-  productName: 'Milk Packet' | 'Curd' | 'Paneer' | 'Ghee' | 'Butter';
-  quantity: number;
-  lastUpdated: string;
-  milkTypeUsed: 'Cow' | 'Buffalo' | 'Mixed' | 'Other';
-  milkQuantityUsed: number;
+  date: string;
+  milkType: 'Cow' | 'Buffalo';
+  quantityRemoved: number;
+  reason: string;
 };
