@@ -1,5 +1,6 @@
 package com.dairy.backend.farmer;
 
+import com.dairy.backend.farmer.dto.FarmerDropdownResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
@@ -39,5 +40,12 @@ public class FarmerController {
     @DeleteMapping("/{id}")
     public void deleteFarmer(@PathVariable Long id) {
         farmerService.deleteFarmer(id);
+    }
+
+    @GetMapping("/dropdown")
+    public List<FarmerDropdownResponse> getDropdownFarmers(
+            @RequestParam(defaultValue = "") String search
+    ) {
+        return farmerService.getDropdownFarmers(search);
     }
 }

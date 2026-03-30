@@ -1,5 +1,6 @@
 package com.dairy.backend.farmer;
 
+import com.dairy.backend.farmer.dto.FarmerDropdownResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -26,4 +27,21 @@ public interface FarmerRepository extends JpaRepository<Farmer, Long> {
 
     @Query("SELECT MAX(f.farmerCode) FROM Farmer f WHERE f.user.id = :userId")
     String findMaxFarmerCode(Long userId);
+
+    @Query("""
+        SELECT new com.dairy.backend.farmer.dto.FarmerDropdownResponse(
+            f.id, f.name, f.farmerCode
+        )
+        FROM Farmer f
+        WHERE f.user.id = :userId
+        AND f.status = 'ACTIVE'
+        AND (
+            LOWER(f.name) LIKE LOWER(CONCAT('%', :search, '%'))
+            OR LOWER(f.farmerCode) LIKE LOWER(CONCAT('%', :search, '%'))
+        )
+    """)
+    List<FarmerDropdownResponse> searchDropdown(
+            Long userId,
+            String search
+    );
 }

@@ -2,6 +2,7 @@ package com.dairy.backend.farmer;
 
 import com.dairy.backend.auth.User;
 import com.dairy.backend.auth.UserRepository;
+import com.dairy.backend.farmer.dto.FarmerDropdownResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -115,5 +116,13 @@ public class FarmerService {
 
         int num = Integer.parseInt(maxCode.substring(1));
         return "F" + String.format("%03d", num + 1);
+    }
+
+    public List<FarmerDropdownResponse> getDropdownFarmers(String search) {
+        User user = getCurrentUser();
+
+        if (search == null) search = "";
+
+        return farmerRepository.searchDropdown(user.getId(), search);
     }
 }
