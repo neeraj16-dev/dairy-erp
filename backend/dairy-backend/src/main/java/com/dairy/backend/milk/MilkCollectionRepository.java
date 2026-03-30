@@ -32,4 +32,7 @@ public interface MilkCollectionRepository extends JpaRepository<MilkCollection, 
                 String search,
                 Pageable pageable
         );
+
+    @Query("SELECT COALESCE(SUM(m.quantity),0) FROM MilkCollection m WHERE m.farmer.user.id = :userId AND m.type = :type")
+    double sumByUserAndType(Long userId, MilkType type);
 }

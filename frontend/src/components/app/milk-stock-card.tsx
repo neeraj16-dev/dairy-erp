@@ -6,15 +6,17 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 interface MilkStockCardProps {
   title: string;
   value: string;
+  className?: string;
 }
 
-export function MilkStockCard({ title, value }: MilkStockCardProps) {
+export function MilkStockCard({ title, value, className }: MilkStockCardProps) {
   return (
-    <Card className="shadow-sm transition-shadow hover:shadow-lg">
+    <Card className={cn("shadow-sm transition-shadow hover:shadow-lg", className)}>
       <CardHeader>
         <CardTitle className="text-base font-medium text-muted-foreground">{title}</CardTitle>
       </CardHeader>
