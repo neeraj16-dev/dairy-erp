@@ -41,6 +41,7 @@ export default function MilkCollectionPage() {
   const [farmers, setFarmers] = useState<{ id: number; name: string; farmerCode: string }[]>([]);
   const [entries, setEntries] = useState<MilkCollectionEntry[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState<MilkCollectionEntry | null>(null);
@@ -53,6 +54,15 @@ export default function MilkCollectionPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [isFirstPage, setIsFirstPage] = useState(true);
   const [isLastPage, setIsLastPage] = useState(true);
+
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm);
+      setCurrentPage(0); // Reset to first page on search
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
 
   React.useEffect(() => {
     const token = localStorage.getItem("token");
@@ -71,9 +81,10 @@ export default function MilkCollectionPage() {
       const year = getYear(selectedDate);
       const month = getMonth(selectedDate) + 1; // 1-indexed
       const typeParam = typeFilter !== "All" ? `&type=${typeFilter.toUpperCase()}` : "";
+      const searchParam = debouncedSearchTerm ? `&search=${encodeURIComponent(debouncedSearchTerm)}` : "";
       
       const token = localStorage.getItem("token");
-      const res = await fetch(`http://localhost:8080/api/milk-collection?page=${currentPage}&size=10&year=${year}&month=${month}${typeParam}`, {
+      const res = await fetch(`http://localhost:8080/api/milk-collection?page=${currentPage}&size=10&year=${year}&month=${month}${typeParam}${searchParam}`, {
         headers: {
           Authorization: `Bearer ${token}`
         }
@@ -92,7 +103,7 @@ export default function MilkCollectionPage() {
 
   React.useEffect(() => {
     fetchEntries();
-  }, [selectedDate, typeFilter, currentPage]);
+  }, [selectedDate, typeFilter, currentPage, debouncedSearchTerm]);
 
   const getFarmerName = (farmerCode: string) => {
     return farmers.find(f => f.farmerCode === farmerCode)?.name || farmerCode;
@@ -173,9 +184,9 @@ export default function MilkCollectionPage() {
   }));
 
   const filteredEntries = entries.filter(entry => {
-      if (!searchTerm) return true;
+      if (!debouncedSearchTerm) return true;
       const farmerName = (entry.farmerName || entry.farmerCode).toLowerCase();
-      const search = searchTerm.toLowerCase();
+      const search = debouncedSearchTerm.toLowerCase();
       return (
         farmerName.includes(search) ||
         new Date(entry.date).toLocaleDateString().toLowerCase().includes(search) ||
