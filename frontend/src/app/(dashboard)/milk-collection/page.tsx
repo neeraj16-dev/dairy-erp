@@ -33,39 +33,13 @@ import { MilkEntryDialog } from "@/components/app/milk-entry-dialog";
 import { DeleteMilkEntryDialog } from "@/components/app/delete-milk-entry-dialog";
 import type { Farmer, MilkCollectionEntry } from "@/lib/types";
 
-// Mock Data
-const initialFarmers: Farmer[] = [
-  { id: '1', code: "F001", name: "Sunil Kumar", village: "Rampur", phone: "9876543210", status: "Active", joinDate: "2023-01-15", address: "123 Main St, Rampur" },
-  { id: '2', code: "F002", name: "Anita Desai", village: "Sitapur", phone: "9876543211", status: "Active", joinDate: "2023-02-20", address: "456 Oak Ave, Sitapur" },
-  { id: '3', code: "F003", name: "Rajesh Singh", village: "Govindpur", phone: "9876543212", status: "Inactive", joinDate: "2023-03-10", address: "789 Pine Ln, Govindpur" },
-];
-
 const currentMonth = new Date().getMonth();
 const currentYear = new Date().getFullYear();
 
-// Helper to format date
-const formatDate = (year: number, month: number, day: number) => {
-    const d = new Date(year, month, day);
-    return d.toISOString().split('T')[0];
-}
-
-const initialEntries: MilkCollectionEntry[] = [
-  // Current month's data
-  { id: '1', date: formatDate(currentYear, currentMonth, 20), farmerId: '1', type: 'Cow', quantity: 10, fat: 6.5, rate: 40, total: 400, status: "Paid" },
-  { id: '2', date: formatDate(currentYear, currentMonth, 20), farmerId: '2', type: 'Buffalo', quantity: 15, fat: 7.2, rate: 42, total: 630, status: "Pending" },
-  { id: '3', date: formatDate(currentYear, currentMonth, 19), farmerId: '1', type: 'Cow', quantity: 12, fat: 5.8, rate: 38, total: 456, status: "Paid" },
-  { id: '4', date: formatDate(currentYear, currentMonth, 19), farmerId: '3', type: 'Goat', quantity: 8, fat: 4.1, rate: 34, total: 272, status: "Pending" },
-  // Previous month's data
-  { id: '5', date: formatDate(currentYear, currentMonth - 1, 15), farmerId: '1', type: 'Mixed', quantity: 11, fat: 6.2, rate: 40, total: 440, status: "Paid" },
-  { id: '6', date: formatDate(currentYear, currentMonth - 1, 16), farmerId: '2', type: 'Buffalo', quantity: 14, fat: 7.0, rate: 42, total: 588, status: "Paid" },
-   // Two months ago
-  { id: '7', date: formatDate(currentYear, currentMonth - 2, 10), farmerId: '3', type: 'Goat', quantity: 9, fat: 4.5, rate: 34, total: 306, status: "Pending" },
-];
-
 
 export default function MilkCollectionPage() {
-  const [farmers] = useState(initialFarmers);
-  const [entries, setEntries] = useState(initialEntries);
+  const [farmers, setFarmers] = useState<{ id: number; name: string; farmerCode: string }[]>([]);
+  const [entries, setEntries] = useState<MilkCollectionEntry[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -74,8 +48,54 @@ export default function MilkCollectionPage() {
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [typeFilter, setTypeFilter] = useState("All");
 
-  const getFarmerName = (farmerId: string) => {
-    return farmers.find(f => f.id === farmerId)?.name || 'Unknown';
+  // Pagination State
+  const [currentPage, setCurrentPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [isFirstPage, setIsFirstPage] = useState(true);
+  const [isLastPage, setIsLastPage] = useState(true);
+
+  React.useEffect(() => {
+    const token = localStorage.getItem("token");
+    fetch('http://localhost:8080/api/farmers/dropdown', {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    })
+      .then(res => res.json())
+      .then(data => setFarmers(data))
+      .catch(console.error);
+  }, []);
+
+  const fetchEntries = async () => {
+    try {
+      const year = getYear(selectedDate);
+      const month = getMonth(selectedDate) + 1; // 1-indexed
+      const typeParam = typeFilter !== "All" ? `&type=${typeFilter.toUpperCase()}` : "";
+      
+      const token = localStorage.getItem("token");
+      const res = await fetch(`http://localhost:8080/api/milk-collection?page=${currentPage}&size=10&year=${year}&month=${month}${typeParam}`, {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setEntries(data.content);
+        setTotalPages(data.totalPages);
+        setIsFirstPage(data.first);
+        setIsLastPage(data.last);
+      }
+    } catch (error) {
+       console.error(error);
+    }
+  };
+
+  React.useEffect(() => {
+    fetchEntries();
+  }, [selectedDate, typeFilter, currentPage]);
+
+  const getFarmerName = (farmerCode: string) => {
+    return farmers.find(f => f.farmerCode === farmerCode)?.name || farmerCode;
   }
 
   const handleAdd = () => {
@@ -93,29 +113,50 @@ export default function MilkCollectionPage() {
     setIsDeleteDialogOpen(true);
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (selectedEntry) {
-      setEntries(entries.filter((e) => e.id !== selectedEntry.id));
-      setIsDeleteDialogOpen(false);
-      setSelectedEntry(null);
+      try {
+        const token = localStorage.getItem("token");
+        await fetch(`http://localhost:8080/api/milk-collection/${selectedEntry.id}`, { 
+          method: 'DELETE',
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        });
+        setIsDeleteDialogOpen(false);
+        setSelectedEntry(null);
+        fetchEntries();
+      } catch (e) { console.error(e) }
     }
   };
 
-  const handleSave = (entryData: Omit<MilkCollectionEntry, 'id'>) => {
-    if (selectedEntry) {
-      // Edit
-      setEntries(entries.map((e) => (e.id === selectedEntry.id ? { ...selectedEntry, ...entryData } : e)));
-    } else {
-      // Add
-      const newId = (entries.length > 0 ? Math.max(...entries.map(e => parseInt(e.id, 10))) : 0) + 1;
-      const newEntry: MilkCollectionEntry = {
-        ...entryData,
-        id: newId.toString(),
-      };
-      setEntries([newEntry, ...entries].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+  const handleSave = async (entryData: any) => {
+    try {
+      const url = selectedEntry 
+        ? `http://localhost:8080/api/milk-collection/${selectedEntry.id}`
+        : `http://localhost:8080/api/milk-collection`;
+      const method = selectedEntry ? 'PUT' : 'POST';
+      
+      const payload = { ...entryData };
+      if (selectedEntry) {
+         payload.id = selectedEntry.id;
+      }
+      
+      const token = localStorage.getItem("token");
+      await fetch(url, {
+        method,
+        headers: { 
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify(payload)
+      });
+      setIsDialogOpen(false);
+      setSelectedEntry(null);
+      fetchEntries();
+    } catch (e) {
+      console.error(e);
     }
-    setIsDialogOpen(false);
-    setSelectedEntry(null);
   };
   
   const onEntryDialogOpenChange = (open: boolean) => {
@@ -132,20 +173,8 @@ export default function MilkCollectionPage() {
   }));
 
   const filteredEntries = entries.filter(entry => {
-      const entryDate = new Date(entry.date);
-      const matchesMonthAndYear = getYear(entryDate) === getYear(selectedDate) && getMonth(entryDate) === getMonth(selectedDate);
-      
-      if (!matchesMonthAndYear) {
-          return false;
-      }
-
-      if (typeFilter !== 'All' && entry.type !== typeFilter) {
-          return false;
-      }
-
       if (!searchTerm) return true;
-
-      const farmerName = getFarmerName(entry.farmerId).toLowerCase();
+      const farmerName = (entry.farmerName || entry.farmerCode).toLowerCase();
       const search = searchTerm.toLowerCase();
       return (
         farmerName.includes(search) ||
@@ -239,17 +268,17 @@ export default function MilkCollectionPage() {
               {filteredEntries.map((entry) => (
                 <TableRow key={entry.id} className="hover:bg-muted/50">
                   <TableCell>{new Date(entry.date).toLocaleDateString()}</TableCell>
-                  <TableCell>{getFarmerName(entry.farmerId)}</TableCell>
+                  <TableCell>{entry.farmerName || getFarmerName(entry.farmerCode)}</TableCell>
                   <TableCell>{entry.type}</TableCell>
                   <TableCell>{entry.quantity.toFixed(2)}</TableCell>
                   <TableCell>{entry.fat.toFixed(1)}</TableCell>
                   <TableCell>{entry.rate.toFixed(2)}</TableCell>
-                  <TableCell>₹{entry.total.toFixed(2)}</TableCell>
+                  <TableCell>₹{entry.totalAmount.toFixed(2)}</TableCell>
                   <TableCell>
                     <Badge
-                      variant={entry.status === "Paid" ? "default" : "destructive"}
+                      variant={entry.status === "PAID" ? "default" : "destructive"}
                       className={
-                        entry.status === "Paid"
+                        entry.status === "PAID"
                           ? "bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-400 border-green-200 dark:border-green-800"
                           : "bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-400 border-red-200 dark:border-red-800"
                       }
@@ -286,6 +315,30 @@ export default function MilkCollectionPage() {
           </Table>
         </CardContent>
       </Card>
+
+      <div className="flex items-center justify-between mt-4">
+        <div className="text-sm text-muted-foreground">
+          Page {currentPage + 1} of {totalPages === 0 ? 1 : totalPages}
+        </div>
+        <div className="space-x-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
+            disabled={isFirstPage}
+          >
+            Previous
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCurrentPage((p) => Math.min(totalPages - 1, p + 1))}
+            disabled={isLastPage || totalPages === 0}
+          >
+            Next
+          </Button>
+        </div>
+      </div>
 
       <MilkEntryDialog
         isOpen={isDialogOpen}
