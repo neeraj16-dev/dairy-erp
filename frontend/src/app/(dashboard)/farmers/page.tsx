@@ -24,8 +24,10 @@ import {
 import { FarmerDialog } from "@/components/app/farmer-dialog";
 import { DeleteFarmerDialog } from "@/components/app/delete-farmer-dialog";
 import type { Farmer } from "@/lib/types";
+import { useToast } from "@/hooks/use-toast";
 
 export default function FarmersPage() {
+  const { toast } = useToast();
   const [farmers, setFarmers] = useState<Farmer[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(0);
@@ -112,9 +114,25 @@ export default function FarmersPage() {
           setFarmers(farmers.filter((f) => f.id !== selectedFarmer.id));
           setIsDeleteDialogOpen(false);
           setSelectedFarmer(null);
+          toast({
+            title: "Success",
+            description: "Farmer deleted successfully.",
+          });
+        } else {
+          const errorData = await res.json().catch(() => null);
+          toast({
+            title: "Error",
+            description: errorData?.message || "Failed to delete farmer.",
+            variant: "destructive",
+          });
         }
-      } catch (error) {
+      } catch (error: any) {
         console.error("Failed to delete farmer:", error);
+        toast({
+          title: "Error",
+          description: error.message || "An unexpected error occurred",
+          variant: "destructive",
+        });
       }
     }
   };
@@ -122,38 +140,42 @@ export default function FarmersPage() {
   const handleSave = async (farmerData: Omit<Farmer, 'id' | 'farmerCode'>) => {
     try {
       const token = localStorage.getItem("token");
-      if (selectedFarmer) {
-        // Edit
-        const res = await fetch(`http://localhost:8080/api/farmers/${selectedFarmer.id}`, {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify(farmerData),
+      const url = selectedFarmer
+        ? `http://localhost:8080/api/farmers/${selectedFarmer.id}`
+        : "http://localhost:8080/api/farmers";
+
+      const res = await fetch(url, {
+        method: selectedFarmer ? "PUT" : "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(farmerData),
+      });
+
+      if (res.ok) {
+        fetchFarmers(); // Refresh to get updated data
+        setIsDialogOpen(false);
+        setSelectedFarmer(null);
+        toast({
+          title: "Success",
+          description: `Farmer ${selectedFarmer ? 'updated' : 'added'} successfully.`,
         });
-        if (res.ok) {
-          fetchFarmers(); // Refresh to get updated data
-        }
       } else {
-        // Add
-        const res = await fetch("http://localhost:8080/api/farmers", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify(farmerData),
+        const errorData = await res.json().catch(() => null);
+        toast({
+          title: "Error",
+          description: errorData?.message || `Failed to ${selectedFarmer ? 'update' : 'add'} farmer. Status: ${res.status}`,
+          variant: "destructive",
         });
-        if (res.ok) {
-          fetchFarmers(); // Refresh to get new ID and Code
-        }
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to save farmer:", error);
-    } finally {
-      setIsDialogOpen(false);
-      setSelectedFarmer(null);
+      toast({
+        title: "Error",
+        description: error.message || "An unexpected error occurred",
+        variant: "destructive",
+      });
     }
   };
 

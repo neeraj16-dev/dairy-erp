@@ -4,7 +4,13 @@ import type { NextRequest } from 'next/server'
 export function middleware(request: NextRequest) {
   // Try to get token from cookies
   const token = request.cookies.get('token')?.value;
-  const isLoginPage = request.nextUrl.pathname.startsWith('/login');
+  const pathname = request.nextUrl.pathname;
+  const isLoginPage = pathname.startsWith('/login');
+
+  // Explicit redirect for the root page
+  if (pathname === '/') {
+    return NextResponse.redirect(new URL(token ? '/dashboard' : '/login', request.url))
+  }
 
   // If no token exists and user is NOT on the login page -> Redirect to /login
   if (!token && !isLoginPage) {

@@ -10,15 +10,17 @@ export type Farmer = {
 };
 
 export type MilkCollectionEntry = {
-  id: string;
+  id: number;
   date: string;
-  farmerId: string;
-  type: 'Cow' | 'Buffalo' | 'Goat' | 'Mixed';
+  farmerId?: number;
+  farmerCode: string;
+  farmerName: string;
+  type: 'COW' | 'BUFFALO' | 'GOAT' | 'MIXED';
   quantity: number;
   fat: number;
   rate: number;
-  total: number;
-  status: 'Paid' | 'Pending';
+  totalAmount: number;
+  status: 'PAID' | 'PENDING';
 };
 
 export type MilkAdjustmentEntry = {

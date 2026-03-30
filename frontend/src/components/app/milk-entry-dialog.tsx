@@ -45,10 +45,9 @@ import type { Farmer, MilkCollectionEntry } from "@/lib/types";
 const formSchema = z.object({
   farmerId: z.string().min(1, "Farmer is required"),
   date: z.date({ required_error: "Date is required." }),
-  type: z.enum(["Cow", "Buffalo", "Goat", "Mixed"]),
+  type: z.enum(["COW", "BUFFALO", "GOAT", "MIXED"]),
   quantity: z.coerce.number().min(0.1, "Quantity must be positive"),
   fat: z.coerce.number().min(0, "Fat must be non-negative").max(10, "Fat seems too high"),
-  status: z.enum(["Pending", "Paid"]),
 });
 
 type MilkEntryFormValues = z.infer<typeof formSchema>;
@@ -56,17 +55,13 @@ type MilkEntryFormValues = z.infer<typeof formSchema>;
 interface MilkEntryDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onSave: (entry: Omit<MilkCollectionEntry, 'id'>) => void;
+  onSave: (entry: any) => void;
   entry: MilkCollectionEntry | null;
-  farmers: Farmer[];
+  farmers: { id: number; name: string; farmerCode: string }[];
 }
 
 const calculateRate = (fat: number) => {
-  if (fat >= 7) return 42;
-  if (fat >= 6) return 40;
-  if (fat >= 5) return 38;
-  if (fat >= 4) return 34;
-  return 30;
+  return 30 + (fat * 2);
 }
 
 export function MilkEntryDialog({
@@ -82,8 +77,7 @@ export function MilkEntryDialog({
       farmerId: "",
       quantity: 0,
       fat: 0,
-      status: "Pending",
-      type: "Cow",
+      type: "COW",
     },
   });
 
@@ -97,21 +91,19 @@ export function MilkEntryDialog({
     if (isOpen) {
       if (entry) {
         form.reset({
-          farmerId: entry.farmerId,
+          farmerId: entry.farmerId ? String(entry.farmerId) : (entry as any).farmer?.id ? String((entry as any).farmer?.id) : "",
           date: new Date(entry.date),
           type: entry.type,
           quantity: entry.quantity,
           fat: entry.fat,
-          status: entry.status,
         });
       } else {
         form.reset({
           farmerId: "",
           date: new Date(),
-          type: "Cow",
+          type: "COW",
           quantity: 0,
           fat: 0,
-          status: "Pending",
         });
       }
     }
@@ -119,10 +111,14 @@ export function MilkEntryDialog({
 
   const onSubmit = (data: MilkEntryFormValues) => {
     onSave({
-      ...data,
+      farmerId: Number(data.farmerId),
       date: format(data.date, "yyyy-MM-dd"),
+      type: data.type,
+      quantity: data.quantity,
+      fat: data.fat,
+      // Pass these just in case we need them immediately
       rate: calculatedRate,
-      total: calculatedTotal,
+      totalAmount: calculatedTotal,
     });
   };
 
@@ -221,10 +217,10 @@ export function MilkEntryDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="Cow">Cow</SelectItem>
-                        <SelectItem value="Buffalo">Buffalo</SelectItem>
-                        <SelectItem value="Goat">Goat</SelectItem>
-                        <SelectItem value="Mixed">Mixed</SelectItem>
+                        <SelectItem value="COW">Cow</SelectItem>
+                        <SelectItem value="BUFFALO">Buffalo</SelectItem>
+                        <SelectItem value="GOAT">Goat</SelectItem>
+                        <SelectItem value="MIXED">Mixed</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -285,27 +281,6 @@ export function MilkEntryDialog({
                 <Input type="number" value={calculatedTotal.toFixed(2)} readOnly className="bg-muted" />
               </FormItem>
             </div>
-            <FormField
-              control={form.control}
-              name="status"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Status</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a status" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="Pending">Pending</SelectItem>
-                      <SelectItem value="Paid">Paid</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
 
             <DialogFooter className="pt-4">
               <DialogClose asChild>
