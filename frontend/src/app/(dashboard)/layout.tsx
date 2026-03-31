@@ -7,6 +7,7 @@ import {
   AreaChart,
   Box,
   Briefcase,
+  ChevronRight,
   Contact,
   CreditCard,
   Droplets,
@@ -28,13 +29,28 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
+  SidebarMenuSub,
+  SidebarMenuSubItem,
+  SidebarMenuSubButton,
   SidebarInset,
 } from "@/components/ui/sidebar";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { Topbar } from "@/components/app/topbar";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 
-const navItems = {
+type NavItem = {
+  href: string;
+  label: string;
+  icon: React.ElementType;
+  subItems?: { href: string; label: string }[];
+};
+
+const navItems: Record<string, NavItem[]> = {
   general: [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { href: "/farmers", label: "Farmers", icon: Users },
@@ -43,7 +59,15 @@ const navItems = {
     { href: "/stock", label: "Stock", icon: Package },
   ],
   management: [
-    { href: "/products", label: "Products", icon: Package },
+    {
+      href: "/products",
+      label: "Products",
+      icon: Package,
+      subItems: [
+        { href: "/products", label: "Inventory" },
+        { href: "/products/type", label: "Type" },
+      ],
+    },
     { href: "/customers", label: "Customers", icon: Contact },
     { href: "/billing", label: "Billing", icon: CreditCard },
     { href: "/employees", label: "Employees", icon: Briefcase },
@@ -66,20 +90,66 @@ export default function DashboardLayout({
 }) {
   const pathname = usePathname();
 
-  const renderNavSection = (items: { href: string; label: string; icon: React.ElementType }[]) => (
+  const renderNavSection = (items: NavItem[]) => (
     <SidebarMenu className="px-4">
-      {items.map((item) => (
-        <SidebarMenuItem key={item.label}>
-          <SidebarMenuButton asChild isActive={pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href))} tooltip={item.label}
-            className="text-foreground data-[active=true]:text-primary-foreground data-[active=true]:bg-primary"
-          >
-            <Link href={item.href}>
-              <item.icon />
-              <span>{item.label}</span>
-            </Link>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      ))}
+      {items.map((item) => {
+        if (item.subItems) {
+          return (
+            <Collapsible
+              key={item.label}
+              asChild
+              defaultOpen={pathname === item.href || pathname.startsWith(item.href + "/")}
+              className="group/collapsible"
+            >
+              <SidebarMenuItem>
+                <CollapsibleTrigger asChild>
+                  <SidebarMenuButton
+                    tooltip={item.label}
+                    className="text-foreground data-[active=true]:text-primary-foreground data-[active=true]:bg-primary"
+                    isActive={pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href))}
+                  >
+                    <item.icon />
+                    <span>{item.label}</span>
+                    <ChevronRight className="ml-auto w-4 h-4 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+                  </SidebarMenuButton>
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <SidebarMenuSub>
+                    {item.subItems.map((subItem) => (
+                      <SidebarMenuSubItem key={subItem.label}>
+                        <SidebarMenuSubButton
+                          asChild
+                          isActive={pathname === subItem.href}
+                        >
+                          <Link href={subItem.href}>
+                            <span>{subItem.label}</span>
+                          </Link>
+                        </SidebarMenuSubButton>
+                      </SidebarMenuSubItem>
+                    ))}
+                  </SidebarMenuSub>
+                </CollapsibleContent>
+              </SidebarMenuItem>
+            </Collapsible>
+          );
+        }
+
+        return (
+          <SidebarMenuItem key={item.label}>
+            <SidebarMenuButton
+              asChild
+              isActive={pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href))}
+              tooltip={item.label}
+              className="text-foreground data-[active=true]:text-primary-foreground data-[active=true]:bg-primary"
+            >
+              <Link href={item.href}>
+                <item.icon />
+                <span>{item.label}</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        );
+      })}
     </SidebarMenu>
   );
 
