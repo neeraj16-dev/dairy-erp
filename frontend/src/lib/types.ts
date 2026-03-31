@@ -24,9 +24,9 @@ export type MilkCollectionEntry = {
 };
 
 export type MilkAdjustmentEntry = {
-  id: string;
+  id: number;
   date: string;
-  milkType: 'Cow' | 'Buffalo';
-  quantityRemoved: number;
+  type: 'COW' | 'BUFFALO';
+  quantity: number;
   reason: string;
 };
