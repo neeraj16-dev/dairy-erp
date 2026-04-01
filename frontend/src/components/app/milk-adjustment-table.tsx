@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
-import { MoreHorizontal, Pencil, Trash2, Search, Settings2 } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { MoreHorizontal, Pencil, Trash2, Search, Settings2, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import {
   Table,
   TableHeader,
@@ -26,23 +26,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
 
 import { MilkAdjustmentDialog } from "@/components/app/milk-adjustment-dialog";
 import { DeleteMilkAdjustmentDialog } from "@/components/app/delete-milk-adjustment-dialog";
 import type { MilkAdjustmentEntry } from "@/lib/types";
 
-// Mock Data
-const initialHistory: MilkAdjustmentEntry[] = [
-  { id: '1', date: '2026-03-30', milkType: 'Cow', quantityRemoved: 15.5, reason: 'Spoiled due to temp failure' },
-  { id: '2', date: '2026-03-29', milkType: 'Buffalo', quantityRemoved: 5, reason: 'Personal consumption' },
-  { id: '3', date: '2026-03-28', milkType: 'Cow', quantityRemoved: 10, reason: 'Transferred to chilling plant B' },
-];
-
-export function MilkAdjustmentTable() {
+export function MilkAdjustmentTable({ onAdjustmentChange }: { onAdjustmentChange?: () => void }) {
+  const { toast } = useToast();
   const getCurrentMonthStr = () => (new Date().getMonth() + 1).toString();
   const getCurrentYearStr = () => new Date().getFullYear().toString();
 
-  const [history, setHistory] = useState(initialHistory);
+  const [history, setHistory] = useState<MilkAdjustmentEntry[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState<MilkAdjustmentEntry | null>(null);
@@ -51,6 +46,46 @@ export function MilkAdjustmentTable() {
   const [selectedMonth, setSelectedMonth] = useState<string>(getCurrentMonthStr());
   const [selectedYear, setSelectedYear] = useState<string>(getCurrentYearStr());
   const [selectedMilkType, setSelectedMilkType] = useState<string>("all");
+
+  const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const fetchAdjustments = async () => {
+    setIsLoading(true);
+    try {
+      const yearParam = selectedYear === "all" ? new Date().getFullYear().toString() : selectedYear;
+      const monthParam = selectedMonth === "all" ? (new Date().getMonth() + 1).toString() : selectedMonth;
+      
+      const token = localStorage.getItem('token');
+      const res = await fetch(`http://localhost:8080/api/stock-adjustments?year=${yearParam}&month=${monthParam}&page=${page}&size=10`, {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setHistory(data.content || []);
+        setTotalPages(data.totalPages || 1);
+      } else {
+        toast({ title: "Error", description: "Failed to fetch stock adjustments.", variant: "destructive" });
+      }
+    } catch (error) {
+      console.error("Failed to fetch adjustments", error);
+      toast({ title: "Error", description: "Network error while fetching stock adjustments.", variant: "destructive" });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchAdjustments();
+  }, [selectedYear, selectedMonth, page]);
+
+  // Reset page to 0 when filters change
+  useEffect(() => {
+    setPage(0);
+  }, [selectedYear, selectedMonth, selectedMilkType, searchQuery]);
 
   const handleAdd = () => {
     setSelectedEntry(null);
@@ -67,29 +102,84 @@ export function MilkAdjustmentTable() {
     setIsDeleteDialogOpen(true);
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (selectedEntry) {
-      setHistory(history.filter((e) => e.id !== selectedEntry.id));
-      setIsDeleteDialogOpen(false);
-      setSelectedEntry(null);
+      try {
+        const token = localStorage.getItem('token');
+        const res = await fetch(`http://localhost:8080/api/stock-adjustments/${selectedEntry.id}`, {
+          method: 'DELETE',
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        });
+        if (res.ok) {
+          toast({ title: "Success", description: "Stock adjustment deleted." });
+          setIsDeleteDialogOpen(false);
+          setSelectedEntry(null);
+          // If this was the last item on the page and we're not on page 0, go to previous page
+          if (history.length === 1 && page > 0) {
+             setPage(p => p - 1);
+          } else {
+             fetchAdjustments();
+          }
+          onAdjustmentChange?.();
+        } else {
+          toast({ title: "Error", description: "Failed to delete adjustment.", variant: "destructive" });
+        }
+      } catch (error) {
+        console.error(error);
+        toast({ title: "Error", description: "Network error while deleting entry.", variant: "destructive" });
+      }
     }
   };
 
-  const handleSave = (data: Omit<MilkAdjustmentEntry, 'id'>) => {
-    if (selectedEntry) {
-      // Edit
-      setHistory(history.map((s) => (s.id === selectedEntry.id ? { ...selectedEntry, ...data } : s)));
-    } else {
-      // Add
-      const newId = (history.length > 0 ? Math.max(...history.map(s => parseInt(s.id))) : 0) + 1;
-      const newEntry: MilkAdjustmentEntry = {
-        id: newId.toString(),
-        ...data,
-      };
-      setHistory([newEntry, ...history].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+  const handleSave = async (data: Omit<MilkAdjustmentEntry, 'id'>) => {
+    try {
+      const token = localStorage.getItem('token');
+      if (selectedEntry) {
+        // Edit
+        const res = await fetch(`http://localhost:8080/api/stock-adjustments/${selectedEntry.id}`, {
+          method: 'PUT',
+          headers: { 
+            'Content-Type': 'application/json',
+             Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify(data),
+        });
+        if (res.ok) {
+          toast({ title: "Success", description: "Stock adjustment updated." });
+          setIsDialogOpen(false);
+          setSelectedEntry(null);
+          fetchAdjustments();
+          onAdjustmentChange?.();
+        } else {
+          toast({ title: "Error", description: "Failed to update adjustment.", variant: "destructive" });
+        }
+      } else {
+        // Add
+        const res = await fetch(`http://localhost:8080/api/stock-adjustments`, {
+          method: 'POST',
+          headers: { 
+             'Content-Type': 'application/json',
+             Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify(data),
+        });
+        if (res.ok) {
+          toast({ title: "Success", description: "Stock adjustment recorded." });
+          setIsDialogOpen(false);
+          setSelectedEntry(null);
+          setPage(0); // Go to first page to see the new entry
+          fetchAdjustments();
+          onAdjustmentChange?.();
+        } else {
+           toast({ title: "Error", description: "Failed to record adjustment.", variant: "destructive" });
+        }
+      }
+    } catch (error) {
+      console.error(error);
+      toast({ title: "Error", description: "Network error while saving entry.", variant: "destructive" });
     }
-    setIsDialogOpen(false);
-    setSelectedEntry(null);
   };
 
   const onDialogOpenChange = (open: boolean) => {
@@ -99,21 +189,15 @@ export function MilkAdjustmentTable() {
     }
   };
 
+  // Client-side filtering applies to the current page only for these filters
   const filteredHistory = history.filter((entry) => {
-    // Search by reason or removed quantity
     const matchesSearch =
       entry.reason.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      entry.quantityRemoved.toString().includes(searchQuery);
+      entry.quantity.toString().includes(searchQuery);
 
-    const entryDate = new Date(entry.date);
-    const entryMonth = (entryDate.getMonth() + 1).toString();
-    const entryYear = entryDate.getFullYear().toString();
+    const matchesMilkType = selectedMilkType === "all" || entry.type.toLowerCase() === selectedMilkType.toLowerCase();
 
-    const matchesMonth = selectedMonth === "all" || entryMonth === selectedMonth;
-    const matchesYear = selectedYear === "all" || entryYear === selectedYear;
-    const matchesMilkType = selectedMilkType === "all" || entry.milkType === selectedMilkType;
-
-    return matchesSearch && matchesMonth && matchesYear && matchesMilkType;
+    return matchesSearch && matchesMilkType;
   });
 
   const availableYears = ["2024", "2025", "2026", "2027"];
@@ -161,8 +245,8 @@ export function MilkAdjustmentTable() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Types</SelectItem>
-              <SelectItem value="Cow">Cow</SelectItem>
-              <SelectItem value="Buffalo">Buffalo</SelectItem>
+              <SelectItem value="cow">Cow</SelectItem>
+              <SelectItem value="buffalo">Buffalo</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -198,7 +282,13 @@ export function MilkAdjustmentTable() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredHistory.length === 0 ? (
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                    Loading...
+                  </TableCell>
+                </TableRow>
+              ) : filteredHistory.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
                     No adjustments found.
@@ -208,8 +298,10 @@ export function MilkAdjustmentTable() {
                 filteredHistory.map((entry) => (
                   <TableRow key={entry.id} className="hover:bg-muted/50">
                     <TableCell suppressHydrationWarning>{new Date(entry.date).toLocaleDateString()}</TableCell>
-                    <TableCell className="font-medium text-foreground">{entry.milkType}</TableCell>
-                    <TableCell className="text-destructive font-semibold">-{entry.quantityRemoved} L</TableCell>
+                    <TableCell className="font-medium text-foreground">
+                       {entry.type === 'COW' ? 'Cow' : 'Buffalo'}
+                    </TableCell>
+                    <TableCell className="text-destructive font-semibold">-{entry.quantity} L</TableCell>
                     <TableCell className="max-w-[200px] truncate" title={entry.reason}>{entry.reason}</TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu modal={false}>
@@ -240,6 +332,31 @@ export function MilkAdjustmentTable() {
             </TableBody>
           </Table>
         </CardContent>
+        {totalPages > 1 && !isLoading && (
+          <CardFooter className="flex items-center justify-between py-4 border-t bg-muted/20">
+            <div className="text-sm text-muted-foreground">
+              Showing page {page + 1} of {totalPages}
+            </div>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPage(p => Math.max(0, p - 1))}
+                disabled={page === 0}
+              >
+                <ChevronLeft className="h-4 w-4 mr-1" /> Previous
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
+                disabled={page === totalPages - 1}
+              >
+                Next <ChevronRight className="h-4 w-4 ml-1" />
+              </Button>
+            </div>
+          </CardFooter>
+        )}
       </Card>
 
       <MilkAdjustmentDialog

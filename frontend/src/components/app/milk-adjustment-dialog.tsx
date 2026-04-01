@@ -38,8 +38,8 @@ import type { MilkAdjustmentEntry } from "@/lib/types";
 
 const formSchema = z.object({
   date: z.date({ required_error: "Date is required." }),
-  milkType: z.enum(["Cow", "Buffalo"]),
-  quantityRemoved: z.coerce.number().min(0.1, "Quantity must be greater than 0"),
+  type: z.enum(["COW", "BUFFALO"]),
+  quantity: z.coerce.number().min(0.1, "Quantity must be greater than 0"),
   reason: z.string().min(3, "Reason is required"),
 });
 
@@ -61,8 +61,8 @@ export function MilkAdjustmentDialog({
   const form = useForm<MilkAdjustmentFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      milkType: "Cow",
-      quantityRemoved: 0,
+      type: "COW",
+      quantity: 0,
       reason: "",
     },
   });
@@ -72,15 +72,15 @@ export function MilkAdjustmentDialog({
       if (entry) {
         form.reset({
           date: new Date(entry.date),
-          milkType: entry.milkType,
-          quantityRemoved: entry.quantityRemoved,
+          type: entry.type,
+          quantity: entry.quantity,
           reason: entry.reason,
         });
       } else {
         form.reset({
           date: new Date(),
-          milkType: "Cow",
-          quantityRemoved: 0,
+          type: "COW",
+          quantity: 0,
           reason: "",
         });
       }
@@ -104,7 +104,7 @@ export function MilkAdjustmentDialog({
           <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 py-4">
             <FormField
               control={form.control}
-              name="milkType"
+              name="type"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Milk Type</FormLabel>
@@ -115,8 +115,8 @@ export function MilkAdjustmentDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="Cow">Cow</SelectItem>
-                      <SelectItem value="Buffalo">Buffalo</SelectItem>
+                      <SelectItem value="COW">Cow</SelectItem>
+                      <SelectItem value="BUFFALO">Buffalo</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -144,7 +144,7 @@ export function MilkAdjustmentDialog({
               />
               <FormField
                 control={form.control}
-                name="quantityRemoved"
+                name="quantity"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Remove Stock (Litres)</FormLabel>
