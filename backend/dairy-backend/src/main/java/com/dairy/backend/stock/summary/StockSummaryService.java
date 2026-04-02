@@ -1,5 +1,7 @@
 package com.dairy.backend.stock.summary;
 
+import com.dairy.backend.product.transaction.ProductTransactionRepository;
+import com.dairy.backend.product.transaction.TransactionType;
 import com.dairy.backend.stock.adjustment.StockAdjustmentRepository;
 import com.dairy.backend.stock.summary.dto.StockSummaryResponse;
 import org.springframework.stereotype.Service;
@@ -20,6 +22,7 @@ public class StockSummaryService {
     private final UserRepository userRepository;
     private final MilkCollectionRepository milkCollectionRepository;
     private final StockAdjustmentRepository stockAdjustmentRepository;
+    private final ProductTransactionRepository productTransactionRepository;
 
     private User getCurrentUser() {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
@@ -32,14 +35,18 @@ public class StockSummaryService {
         // 🐄 COW
         double cowCollected = milkCollectionRepository.sumByUserAndType(user.getId(), MilkType.COW);
         double cowAdjusted = stockAdjustmentRepository.sumByUserAndType(user.getId(), MilkType.COW);
+        double cowUsed = productTransactionRepository
+                .sumMilkUsed(user.getId(), MilkType.COW, TransactionType.IN);
 
-        double cowStock = cowCollected - cowAdjusted;
+        double cowStock = cowCollected - cowAdjusted - cowUsed;
 
         // 🐃 BUFFALO
         double buffaloCollected = milkCollectionRepository.sumByUserAndType(user.getId(), MilkType.BUFFALO);
         double buffaloAdjusted = stockAdjustmentRepository.sumByUserAndType(user.getId(), MilkType.BUFFALO);
+        double buffaloUsed = productTransactionRepository
+                .sumMilkUsed(user.getId(), MilkType.BUFFALO, TransactionType.IN);
 
-        double buffaloStock = buffaloCollected - buffaloAdjusted;
+        double buffaloStock = buffaloCollected - buffaloAdjusted - buffaloUsed;
 
         // 🧮 TOTAL
         double total = cowStock + buffaloStock;

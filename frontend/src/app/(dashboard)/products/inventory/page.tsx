@@ -24,19 +24,22 @@ export default function ProductsPage() {
     const [history, setHistory] = useState<AdjustmentRecord[]>([]);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedProduct, setSelectedProduct] = useState<string>("Milk");
+    const [adjustType, setAdjustType] = useState<"add" | "remove">("remove");
 
-    const handleAdjustClick = (productName: string) => {
+    const handleAdjustClick = (productName: string, type: "add" | "remove") => {
         setSelectedProduct(productName);
+        setAdjustType(type);
         setIsModalOpen(true);
     };
 
-    const handleSaveStock = (productName: string, quantity: number, reason: string, date: string) => {
-        const amountToRemove = Math.abs(quantity);
+    const handleSaveStock = (productName: string, quantity: number, reason: string, date: string, milkType?: string, milkUsed?: number) => {
+        const amount = Math.abs(quantity);
+        const adjustment = adjustType === "add" ? amount : -amount;
 
         setProducts(currentProducts =>
             currentProducts.map(p => {
                 if (p.name === productName) {
-                    const newStock = Math.max(0, p.stock - amountToRemove);
+                    const newStock = Math.max(0, p.stock + adjustment);
                     return { ...p, stock: newStock };
                 }
                 return p;
@@ -48,8 +51,11 @@ export default function ProductsPage() {
                 id: Math.random().toString(36).substring(7),
                 date,
                 product: productName,
-                qty: -amountToRemove,
-                reason: reason || "Standard Adjustment"
+                qty: Math.abs(adjustment),
+                type: adjustType === "add" ? "IN" : "OUT",
+                reason: reason || "Standard Adjustment",
+                milkType,
+                milkUsed
             },
             ...current
         ]);
@@ -69,7 +75,8 @@ export default function ProductsPage() {
                             productName={product.name}
                             stock={product.stock}
                             unit={product.unit}
-                            onAdjustStock={() => handleAdjustClick(product.name)}
+                            onAddStock={() => handleAdjustClick(product.name, "add")}
+                            onRemoveStock={() => handleAdjustClick(product.name, "remove")}
                         />
                     ))}
                 </div>
@@ -82,6 +89,7 @@ export default function ProductsPage() {
                 onClose={() => setIsModalOpen(false)}
                 onSave={handleSaveStock}
                 defaultProduct={selectedProduct}
+                actionType={adjustType}
             />
         </div>
     );
