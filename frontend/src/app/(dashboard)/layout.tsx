@@ -64,7 +64,7 @@ const navItems: Record<string, NavItem[]> = {
       label: "Products",
       icon: Package,
       subItems: [
-        { href: "/products", label: "Inventory" },
+        { href: "/products/inventory", label: "Inventory" },
         { href: "/products/type", label: "Type" },
       ],
     },

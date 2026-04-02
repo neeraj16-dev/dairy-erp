@@ -4,6 +4,8 @@ import com.dairy.backend.auth.User;
 import com.dairy.backend.auth.UserRepository;
 import com.dairy.backend.milk.MilkCollectionRepository;
 import com.dairy.backend.milk.MilkType;
+import com.dairy.backend.product.transaction.ProductTransactionRepository;
+import com.dairy.backend.product.transaction.TransactionType;
 import com.dairy.backend.stock.adjustment.dto.StockAdjustmentRequest;
 import com.dairy.backend.stock.adjustment.dto.StockAdjustmentResponse;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +22,7 @@ public class StockAdjustmentService {
     private final StockAdjustmentRepository repository;
     private final UserRepository userRepository;
     private final MilkCollectionRepository milkCollectionRepository;
+    private final ProductTransactionRepository productTransactionRepository;
 
     private User getCurrentUser() {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
@@ -119,10 +122,12 @@ public class StockAdjustmentService {
     }
 
     // 🔥 CORE: AVAILABLE STOCK CALCULATION
-    private double getAvailableMilk(User user, MilkType type) {
+    public double getAvailableMilk(User user, MilkType type) {
         double collected = milkCollectionRepository.sumByUserAndType(user.getId(), type);
         double adjusted = repository.sumByUserAndType(user.getId(), type);
-
-        return collected - adjusted;
+        double usedInProducts = productTransactionRepository
+                .sumMilkUsed(user.getId(), type, TransactionType.IN);
+        System.out.println("USED MILK: " + usedInProducts);
+        return collected - adjusted - usedInProducts;
     }
 }
