@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Search, Edit } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -31,12 +31,17 @@ export interface AdjustmentRecord {
 }
 
 interface ProductAdjustmentHistoryProps {
-    history: AdjustmentRecord[];
+    refreshKey: number;
+    onEdit?: (record: AdjustmentRecord) => void;
 }
 
-export function ProductAdjustmentHistory({ history }: ProductAdjustmentHistoryProps) {
+export function ProductAdjustmentHistory({ refreshKey, onEdit }: ProductAdjustmentHistoryProps) {
     const getCurrentMonthStr = () => (new Date().getMonth() + 1).toString();
     const getCurrentYearStr = () => new Date().getFullYear().toString();
+
+    const [history, setHistory] = useState<AdjustmentRecord[]>([]);
+    const [page, setPage] = useState(0);
+    const [totalPages, setTotalPages] = useState(1);
 
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedMonth, setSelectedMonth] = useState<string>(getCurrentMonthStr());
@@ -45,21 +50,43 @@ export function ProductAdjustmentHistory({ history }: ProductAdjustmentHistoryPr
 
     const availableYears = ["2024", "2025", "2026", "2027"];
 
-    const filteredHistory = history.filter((entry) => {
-        const matchesSearch = entry.product.toLowerCase().includes(searchQuery.toLowerCase());
+    const fetchHistory = useCallback(async () => {
+        try {
+            const token = localStorage.getItem("token");
+            const finalType = selectedType === "ALL" ? "" : selectedType;
+            const res = await fetch(`http://localhost:8080/api/product-transactions?page=${page}&size=10&year=${selectedYear}&month=${selectedMonth}&type=${finalType}&search=${searchQuery}`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setHistory(data.content.map((item: any) => ({
+                    id: item.id.toString(),
+                    date: item.date,
+                    product: item.productName,
+                    qty: item.quantity,
+                    type: item.type,
+                    reason: item.reason || "",
+                    milkType: item.milkType || undefined,
+                    milkUsed: item.milkUsed || undefined
+                })));
+                setTotalPages(data.totalPages);
+            }
+        } catch (error) {
+            console.error("Failed to fetch history", error);
+        }
+    }, [page, selectedYear, selectedMonth, selectedType, searchQuery, refreshKey]);
 
-        const entryDate = new Date(entry.date);
-        if (isNaN(entryDate.getTime())) return matchesSearch;
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            fetchHistory();
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [fetchHistory]);
 
-        const entryMonth = (entryDate.getMonth() + 1).toString();
-        const entryYear = entryDate.getFullYear().toString();
-
-        const matchesMonth = entryMonth === selectedMonth;
-        const matchesYear = entryYear === selectedYear;
-        const matchesType = selectedType === "ALL" || entry.type === selectedType;
-
-        return matchesSearch && matchesMonth && matchesYear && matchesType;
-    });
+    const handleFilterChange = (setter: any, value: string) => {
+        setter(value);
+        setPage(0);
+    };
 
     return (
         <div className="space-y-6 mt-12">
@@ -68,7 +95,7 @@ export function ProductAdjustmentHistory({ history }: ProductAdjustmentHistoryPr
 
                 <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
                     <div className="flex flex-wrap gap-4">
-                        <Select value={selectedYear} onValueChange={setSelectedYear}>
+                        <Select value={selectedYear} onValueChange={(v) => handleFilterChange(setSelectedYear, v)}>
                             <SelectTrigger className="w-[110px] bg-white rounded-full shadow-sm border-0 h-11 focus:ring-0">
                                 <SelectValue placeholder="Year" />
                             </SelectTrigger>
@@ -79,7 +106,7 @@ export function ProductAdjustmentHistory({ history }: ProductAdjustmentHistoryPr
                             </SelectContent>
                         </Select>
 
-                        <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                        <Select value={selectedMonth} onValueChange={(v) => handleFilterChange(setSelectedMonth, v)}>
                             <SelectTrigger className="w-[140px] bg-white rounded-full shadow-sm border-0 h-11 focus:ring-0">
                                 <SelectValue placeholder="Month" />
                             </SelectTrigger>
@@ -99,7 +126,7 @@ export function ProductAdjustmentHistory({ history }: ProductAdjustmentHistoryPr
                             </SelectContent>
                         </Select>
 
-                        <Select value={selectedType} onValueChange={setSelectedType}>
+                        <Select value={selectedType} onValueChange={(v) => handleFilterChange(setSelectedType, v)}>
                             <SelectTrigger className="w-[120px] bg-white rounded-full shadow-sm border-0 h-11 focus:ring-0">
                                 <SelectValue placeholder="Type" />
                             </SelectTrigger>
@@ -118,7 +145,7 @@ export function ProductAdjustmentHistory({ history }: ProductAdjustmentHistoryPr
                             placeholder="Search product..."
                             className="pl-11 bg-white rounded-full shadow-sm h-11 transition-all duration-300 focus-visible:ring-2 focus-visible:ring-[#00A3FF] focus-visible:ring-offset-0 border-0"
                             value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
+                            onChange={(e) => handleFilterChange(setSearchQuery, e.target.value)}
                         />
                     </div>
                 </div>
@@ -140,14 +167,14 @@ export function ProductAdjustmentHistory({ history }: ProductAdjustmentHistoryPr
                             </TableRow>
                         </TableHeader>
                         <TableBody className="bg-white">
-                            {filteredHistory.length === 0 ? (
+                            {history.length === 0 ? (
                                 <TableRow>
                                     <TableCell colSpan={8} className="h-32 text-center text-[#A0AEC0]">
                                         No adjustment history matches your filters.
                                     </TableCell>
                                 </TableRow>
                             ) : (
-                                filteredHistory.map((entry) => (
+                                history.map((entry) => (
                                     <TableRow key={entry.id} className="hover:bg-slate-50/50 transition-colors border-b border-gray-50 last:border-0">
                                         <TableCell className="text-[#2D3748] font-medium">{entry.product}</TableCell>
                                         <TableCell>
@@ -169,7 +196,7 @@ export function ProductAdjustmentHistory({ history }: ProductAdjustmentHistoryPr
                                             })}
                                         </TableCell>
                                         <TableCell className="text-right">
-                                            <Button variant="ghost" size="sm" className="text-blue-500 hover:text-blue-700 hover:bg-blue-50 h-8 px-2">
+                                            <Button variant="ghost" size="sm" className="text-blue-500 hover:text-blue-700 hover:bg-blue-50 h-8 px-2" onClick={() => onEdit && onEdit(entry)}>
                                                 <Edit className="h-4 w-4 mr-1" /> Edit
                                             </Button>
                                         </TableCell>
@@ -178,6 +205,27 @@ export function ProductAdjustmentHistory({ history }: ProductAdjustmentHistoryPr
                             )}
                         </TableBody>
                     </Table>
+                    {totalPages > 1 && (
+                        <div className="flex justify-between items-center px-4 py-3 bg-white border-t border-gray-100">
+                            <Button 
+                                variant="outline" 
+                                size="sm" 
+                                disabled={page === 0} 
+                                onClick={() => setPage(p => p - 1)}>
+                                Previous
+                            </Button>
+                            <span className="text-sm text-gray-500 font-medium">
+                                Page {page + 1} of {totalPages}
+                            </span>
+                            <Button 
+                                variant="outline" 
+                                size="sm" 
+                                disabled={page === totalPages - 1} 
+                                onClick={() => setPage(p => p + 1)}>
+                                Next
+                            </Button>
+                        </div>
+                    )}
                 </CardContent>
             </Card>
         </div>

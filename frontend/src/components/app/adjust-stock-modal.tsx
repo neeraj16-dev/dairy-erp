@@ -22,13 +22,14 @@ interface AdjustStockModalProps {
     onSave: (product: string, quantity: number, reason: string, date: string, milkType?: string, milkUsed?: number) => void;
     defaultProduct?: string;
     actionType?: "add" | "remove";
+    editingTransaction?: any;
 }
 
 const PRODUCTS = ["Milk", "Curd", "Paneer", "Butter", "Ghee"];
 const REMOVE_REASONS = ["Expired", "Damaged", "Manual Sale", "Testing", "Other"];
 const ADD_REASONS = ["New Batch", "Purchased", "Returned", "Inventory Correction", "Other"];
 
-export function AdjustStockModal({ isOpen, onClose, onSave, defaultProduct = "Milk", actionType = "remove" }: AdjustStockModalProps) {
+export function AdjustStockModal({ isOpen, onClose, onSave, defaultProduct = "Milk", actionType = "remove", editingTransaction }: AdjustStockModalProps) {
     const [product, setProduct] = useState(defaultProduct);
     const [quantity, setQuantity] = useState("");
     const [reason, setReason] = useState("");
@@ -39,15 +40,24 @@ export function AdjustStockModal({ isOpen, onClose, onSave, defaultProduct = "Mi
 
     useEffect(() => {
         if (isOpen) {
-            setProduct(defaultProduct || "Milk");
-            setQuantity("");
-            setReason("");
-            setOtherReason("");
-            setDate(new Date().toISOString().split("T")[0]);
-            setMilkType("");
-            setMilkUsed("");
+            if (editingTransaction) {
+                setProduct(editingTransaction.product);
+                setQuantity(editingTransaction.qty.toString());
+                setReason(editingTransaction.reason || "");
+                setDate(editingTransaction.date);
+                setMilkType(editingTransaction.milkType || "");
+                setMilkUsed(editingTransaction.milkUsed ? editingTransaction.milkUsed.toString() : "");
+            } else {
+                setProduct(defaultProduct || "Milk");
+                setQuantity("");
+                setReason("");
+                setOtherReason("");
+                setDate(new Date().toISOString().split("T")[0]);
+                setMilkType("");
+                setMilkUsed("");
+            }
         }
-    }, [isOpen, defaultProduct]);
+    }, [isOpen, defaultProduct, editingTransaction]);
 
     const unit = product === "Milk" ? "L" : "g";
     const currentReasons = actionType === "add" ? ADD_REASONS : REMOVE_REASONS;
