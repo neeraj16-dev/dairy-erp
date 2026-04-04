@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Plus, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Plus, MoreHorizontal, Pencil, Trash2, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -36,9 +36,16 @@ interface ProductType {
     unit: string;
 }
 
+interface ProductSummary {
+    productId: number;
+    productName: string;
+    quantity: number;
+}
+
 export default function ProductTypePage() {
     const { toast } = useToast();
     const [productTypes, setProductTypes] = useState<ProductType[]>([]);
+    const [summaries, setSummaries] = useState<ProductSummary[]>([]);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
     const [selectedType, setSelectedType] = useState<ProductType | null>(null);
@@ -63,8 +70,28 @@ export default function ProductTypePage() {
         }
     };
 
+    const fetchSummaries = async () => {
+        try {
+            const token = localStorage.getItem("token");
+            const res = await fetch("http://localhost:8080/api/product-transactions/summary", {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setSummaries(data);
+            } else {
+                console.error("Failed to fetch product summaries");
+            }
+        } catch (error) {
+            console.error("Error fetching product summaries:", error);
+        }
+    };
+
     useEffect(() => {
         fetchProductTypes();
+        fetchSummaries();
     }, []);
 
     const handleAdd = () => {
@@ -178,6 +205,24 @@ export default function ProductTypePage() {
                     <Plus className="mr-2 h-4 w-4" /> Add Product Type
                 </Button>
             </div>
+
+            {summaries.length > 0 && (
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mb-6">
+                    {summaries.map((summary) => (
+                        <Card key={summary.productId} className="shadow-sm">
+                            <CardContent className="p-4 flex items-center justify-between">
+                                <div>
+                                    <p className="text-sm font-medium text-muted-foreground mb-1">{summary.productName}</p>
+                                    <h3 className="text-2xl font-bold">{summary.quantity}</h3>
+                                </div>
+                                <div className="h-10 w-10 bg-primary/10 rounded-full flex items-center justify-center text-primary">
+                                    <Package className="h-5 w-5" />
+                                </div>
+                            </CardContent>
+                        </Card>
+                    ))}
+                </div>
+            )}
 
             <Card className="shadow-sm">
                 <CardContent className="p-0">

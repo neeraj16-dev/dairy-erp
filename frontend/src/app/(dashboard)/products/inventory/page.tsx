@@ -1,64 +1,128 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ProductCard } from "@/components/app/product-card";
 import { AdjustStockModal } from "@/components/app/adjust-stock-modal";
 import { ProductAdjustmentHistory, AdjustmentRecord } from "@/components/app/product-adjustment-history";
 
 interface ProductData {
+    id: number;
     name: string;
     stock: number;
     unit: string;
 }
 
-const initialProducts: ProductData[] = [
-    { name: "Milk", stock: 120, unit: "L" },
-    { name: "Curd", stock: 12500, unit: "g" },
-    { name: "Paneer", stock: 8000, unit: "g" },
-    { name: "Butter", stock: 4500, unit: "g" },
-    { name: "Ghee", stock: 2000, unit: "g" },
-];
+interface ProductSummary {
+    productId: number;
+    productName: string;
+    quantity: number;
+}
+
+interface ProductType {
+    id: number;
+    name: string;
+    unit: string;
+}
+
+
 
 export default function ProductsPage() {
-    const [products, setProducts] = useState<ProductData[]>(initialProducts);
-    const [history, setHistory] = useState<AdjustmentRecord[]>([]);
+    const [products, setProducts] = useState<ProductData[]>([]);
+    const [refreshKey, setRefreshKey] = useState(0);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedProduct, setSelectedProduct] = useState<string>("Milk");
+    const [editingTransaction, setEditingTransaction] = useState<AdjustmentRecord | null>(null);
     const [adjustType, setAdjustType] = useState<"add" | "remove">("remove");
+
+    // Fetch initial data
+    const fetchData = async () => {
+        try {
+            const token = localStorage.getItem("token");
+            const headers = { Authorization: `Bearer ${token}` };
+
+            // Fetch Product Types
+            const typesRes = await fetch("http://localhost:8080/api/product-types", { headers });
+            const pTypes: ProductType[] = typesRes.ok ? await typesRes.json() : [];
+
+            // Fetch Summaries
+            const summaryRes = await fetch("http://localhost:8080/api/product-transactions/summary", { headers });
+            const summaries: ProductSummary[] = summaryRes.ok ? await summaryRes.json() : [];
+
+            // Combine
+            const combined: ProductData[] = pTypes.map(t => {
+                const s = summaries.find(x => x.productId === t.id);
+                return {
+                    id: t.id,
+                    name: t.name,
+                    unit: t.unit,
+                    stock: s ? s.quantity : 0
+                };
+            });
+            setProducts(combined);
+
+
+        } catch (error) {
+            console.error("Error fetching data:", error);
+        }
+    };
+
+    useEffect(() => {
+        fetchData();
+    }, []);
+
 
     const handleAdjustClick = (productName: string, type: "add" | "remove") => {
         setSelectedProduct(productName);
         setAdjustType(type);
+        setEditingTransaction(null);
         setIsModalOpen(true);
     };
 
-    const handleSaveStock = (productName: string, quantity: number, reason: string, date: string, milkType?: string, milkUsed?: number) => {
-        const amount = Math.abs(quantity);
-        const adjustment = adjustType === "add" ? amount : -amount;
+    const handleEdit = (record: AdjustmentRecord) => {
+        setSelectedProduct(record.product);
+        setAdjustType(record.type === "IN" ? "add" : "remove");
+        setEditingTransaction(record);
+        setIsModalOpen(true);
+    };
 
-        setProducts(currentProducts =>
-            currentProducts.map(p => {
-                if (p.name === productName) {
-                    const newStock = Math.max(0, p.stock + adjustment);
-                    return { ...p, stock: newStock };
-                }
-                return p;
-            })
-        );
+    const handleSaveStock = async (productName: string, quantity: number, reason: string, date: string, milkType?: string, milkUsed?: number) => {
+        const prod = products.find(p => p.name === productName);
+        if (!prod) return;
 
-        setHistory(current => [
-            {
-                id: Math.random().toString(36).substring(7),
-                date,
-                product: productName,
-                qty: Math.abs(adjustment),
+        try {
+            const token = localStorage.getItem("token");
+            const payload = {
+                productId: prod.id,
                 type: adjustType === "add" ? "IN" : "OUT",
-                reason: reason || "Standard Adjustment",
-                milkType,
-                milkUsed
-            },
-            ...current
-        ]);
+                quantity: Number(quantity),
+                reason,
+                date,
+                milkType: milkType ? milkType.toUpperCase() : null,
+                milkUsed: milkUsed !== undefined ? Number(milkUsed) : null
+            };
+
+            const url = editingTransaction 
+                ? `http://localhost:8080/api/product-transactions/${editingTransaction.id}`
+                : `http://localhost:8080/api/product-transactions`;
+                
+            const res = await fetch(url, {
+                method: editingTransaction ? "PUT" : "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                fetchData();
+                setRefreshKey(k => k + 1);
+            } else {
+                console.error("Failed to save transaction");
+            }
+        } catch (error) {
+            console.error("Save error:", error);
+        }
     };
 
     return (
@@ -79,9 +143,14 @@ export default function ProductsPage() {
                             onRemoveStock={() => handleAdjustClick(product.name, "remove")}
                         />
                     ))}
+                    {products.length === 0 && (
+                        <div className="col-span-full py-8 text-center text-muted-foreground">
+                            Loading products or no products available...
+                        </div>
+                    )}
                 </div>
 
-                <ProductAdjustmentHistory history={history} />
+                <ProductAdjustmentHistory refreshKey={refreshKey} onEdit={handleEdit} />
             </div>
 
             <AdjustStockModal
@@ -90,6 +159,7 @@ export default function ProductsPage() {
                 onSave={handleSaveStock}
                 defaultProduct={selectedProduct}
                 actionType={adjustType}
+                editingTransaction={editingTransaction}
             />
         </div>
     );
