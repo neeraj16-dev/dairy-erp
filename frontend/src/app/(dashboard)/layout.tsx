@@ -69,7 +69,16 @@ const navItems: Record<string, NavItem[]> = {
       ],
     },
     { href: "/customers", label: "Customers", icon: Contact },
-    { href: "/billing", label: "Billing", icon: CreditCard },
+    {
+      href: "/billing",
+      label: "Billing",
+      icon: CreditCard,
+      subItems: [
+        { href: "/billing/supplier", label: "Supplier" },
+        { href: "/billing/orders", label: "Orders" },
+        { href: "/billing/sales", label: "Sales" },
+      ],
+    },
     { href: "/employees", label: "Employees", icon: Briefcase },
   ],
   reports: [
@@ -166,6 +175,7 @@ export default function DashboardLayout({
         </SidebarHeader>
         <SidebarContent>
           <div className="flex flex-col gap-2">
+            <Separator />
             <div>
               <p className="mb-2 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">General</p>
               {renderNavSection(navItems.general)}

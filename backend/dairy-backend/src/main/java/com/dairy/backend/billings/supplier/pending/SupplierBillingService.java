@@ -1,12 +1,11 @@
-package com.dairy.backend.billings.supplier;
+package com.dairy.backend.billings.supplier.pending;
 
 import com.dairy.backend.auth.User;
 import com.dairy.backend.auth.UserRepository;
 import com.dairy.backend.exception.BadRequestException;
 import com.dairy.backend.farmer.Farmer;
 import com.dairy.backend.farmer.FarmerRepository;
-import com.dairy.backend.milk.MilkCollection;
-import com.dairy.backend.billings.supplier.dto.SupplierBillingResponse;
+import com.dairy.backend.billings.supplier.pending.dto.SupplierBillingResponse;
 import com.dairy.backend.milk.PaymentStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.*;

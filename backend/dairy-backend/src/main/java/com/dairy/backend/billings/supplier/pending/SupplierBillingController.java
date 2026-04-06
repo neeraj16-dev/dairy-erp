@@ -1,7 +1,6 @@
-package com.dairy.backend.billings.supplier;
+package com.dairy.backend.billings.supplier.pending;
 
-import com.dairy.backend.billings.supplier.dto.SupplierBillingResponse;
-import com.dairy.backend.billings.supplier.SupplierBillingService;
+import com.dairy.backend.billings.supplier.pending.dto.SupplierBillingResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;

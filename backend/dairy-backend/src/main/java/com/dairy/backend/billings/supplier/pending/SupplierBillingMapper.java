@@ -1,7 +1,7 @@
-package com.dairy.backend.billings.supplier;
+package com.dairy.backend.billings.supplier.pending;
 
 import com.dairy.backend.milk.MilkCollection;
-import com.dairy.backend.billings.supplier.dto.SupplierBillingResponse;
+import com.dairy.backend.billings.supplier.pending.dto.SupplierBillingResponse;
 
 public class SupplierBillingMapper {
 

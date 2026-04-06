@@ -1,4 +1,11 @@
 package com.dairy.backend.billings.supplier.payment;
 
-public class SupplierPaymentDetailRepository {
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+
+
+public interface SupplierPaymentDetailRepository extends JpaRepository<SupplierPaymentDetail, Long> {
+    List<SupplierPaymentDetail> findByPaymentId(Long paymentId);
 }
