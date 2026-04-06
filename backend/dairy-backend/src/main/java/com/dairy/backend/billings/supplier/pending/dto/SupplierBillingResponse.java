@@ -1,4 +1,4 @@
-package com.dairy.backend.billings.supplier.dto;
+package com.dairy.backend.billings.supplier.pending.dto;
 
 import lombok.Builder;
 import lombok.Data;

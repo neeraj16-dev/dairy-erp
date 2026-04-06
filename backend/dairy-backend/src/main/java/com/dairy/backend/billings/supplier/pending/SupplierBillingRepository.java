@@ -1,4 +1,4 @@
-package com.dairy.backend.billings.supplier;
+package com.dairy.backend.billings.supplier.pending;
 
 import com.dairy.backend.milk.MilkCollection;
 import com.dairy.backend.milk.PaymentStatus;
