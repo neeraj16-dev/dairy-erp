@@ -25,7 +25,7 @@ export function Topbar({ title }: { title: string }) {
   const handleLogout = () => {
     localStorage.removeItem("token");
     document.cookie = "token=; path=/; max-age=0";
-    router.push("/login");
+    router.push("/dashboard/login");
   };
 
   return (

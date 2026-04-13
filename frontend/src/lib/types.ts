@@ -30,3 +30,15 @@ export type MilkAdjustmentEntry = {
   quantity: number;
   reason: string;
 };
+
+export type Employee = {
+  id: number;
+  employeeCode: string;
+  name: string;
+  phone: string;
+  address: string;
+  role: string;
+  joinDate: string;
+  salary: number;
+  status: 'ACTIVE' | 'INACTIVE';
+};
