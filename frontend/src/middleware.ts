@@ -5,25 +5,22 @@ export function middleware(request: NextRequest) {
   // Try to get token from cookies
   const token = request.cookies.get('token')?.value;
   const pathname = request.nextUrl.pathname;
-  const isLoginPage = pathname.startsWith('/login');
 
-  // Explicit redirect for the root page
-  if (pathname === '/') {
-    return NextResponse.redirect(new URL(token ? '/dashboard' : '/login', request.url))
+  // Only protect dashboard routes
+  if (pathname.startsWith('/dashboard')) {
+    const isDashboardLogin = pathname === '/dashboard/login';
+
+    if (!token && !isDashboardLogin) {
+      return NextResponse.redirect(new URL('/dashboard/login', request.url));
+    }
+
+    if (token && isDashboardLogin) {
+      return NextResponse.redirect(new URL('/dashboard', request.url));
+    }
   }
 
-  // If no token exists and user is NOT on the login page -> Redirect to /login
-  if (!token && !isLoginPage) {
-    return NextResponse.redirect(new URL('/login', request.url))
-  }
-  
-  // If token exists and user IS on the login page -> Redirect to /dashboard
-  if (token && isLoginPage) {
-    return NextResponse.redirect(new URL('/dashboard', request.url))
-  }
-
-  // Allow the request to proceed
-  return NextResponse.next()
+  // Allow the request to proceed for all other pathways
+  return NextResponse.next();
 }
 
 export const config = {
