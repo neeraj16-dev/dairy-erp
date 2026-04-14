@@ -1,16 +1,13 @@
 "use client";
 
-import React, { useEffect, useState, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useEffect, useState } from 'react';
 import { 
-  Milk, ShoppingCart, User, LogOut, Settings, 
   ShieldCheck, Truck, Headset, CreditCard, ArrowRight,
-  ChevronLeft, ChevronRight, Star, Heart, Store
+  ChevronRight
 } from 'lucide-react';
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { 
   Carousel, 
@@ -21,8 +18,10 @@ import {
   type CarouselApi 
 } from "@/components/ui/carousel";
 
-import { checkUserExists, getUser } from '../lib/auth';
+import { getUser } from '@/lib/auth';
 import { cn, convertUsdToInr } from "@/lib/utils";
+import { Navbar } from '@/components/ecommerce/Navbar';
+import { Footer } from '@/components/ecommerce/Footer';
 
 const CATEGORIES = [
   { name: 'Milk', image: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&q=80&w=300' },
@@ -30,23 +29,6 @@ const CATEGORIES = [
   { name: 'Ghee', image: 'https://images.unsplash.com/photo-1589116631885-3bcff84fbc95?auto=format&fit=crop&q=80&w=300' },
   { name: 'Butter', image: 'https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?auto=format&fit=crop&q=80&w=300' },
   { name: 'Curd', image: 'https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&q=80&w=300' },
-];
-
-const POPULAR_PRODUCTS = [
-  { id: 1, name: 'Amul Milk', price: 2.99, oldPrice: 3.50, image: 'https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&q=80&w=600', isNew: false, isOnSale: true, discount: '15% OFF', stock: 'high' },
-  { id: 2, name: 'Fresh Paneer', price: 5.49, image: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc0?auto=format&fit=crop&q=80&w=600', isNew: true, isOnSale: false, stock: 'low' },
-  { id: 3, name: 'Desi Ghee', price: 12.99, oldPrice: 15.00, image: 'https://images.unsplash.com/photo-1589116631885-3bcff84fbc95?auto=format&fit=crop&q=80&w=600', isNew: false, isOnSale: true, discount: '13% OFF', stock: 'high' },
-  { id: 4, name: 'Butter Pack', price: 4.29, image: 'https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?auto=format&fit=crop&q=80&w=600', isNew: true, isOnSale: false, stock: 'high' },
-  { id: 5, name: 'Sweet Lassi', price: 1.99, image: 'https://images.unsplash.com/photo-1510629954389-c1e0da473e6a?auto=format&fit=crop&q=80&w=600', isNew: false, isOnSale: false, stock: 'low' },
-  { id: 10, name: 'Toned Milk', price: 2.49, oldPrice: 3.00, image: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&q=80&w=600', isNew: false, isOnSale: true, discount: '17% OFF', stock: 'high' },
-];
-
-const WEEKLY_SPECIALS = [
-  { id: 6, name: 'Mango Shrikhand', price: 3.99, image: 'https://images.unsplash.com/photo-1553530666-ba11a91d1ea0?auto=format&fit=crop&q=80&w=600', isNew: false, isOnSale: false, stock: 'high' },
-  { id: 7, name: 'Premium Tofu', price: 4.99, oldPrice: 6.99, image: 'https://images.unsplash.com/photo-1582283526569-8086036f0db5?auto=format&fit=crop&q=80&w=600', isNew: false, isOnSale: true, discount: '20% OFF', stock: 'low' },
-  { id: 8, name: 'Organic Mawa', price: 8.99, image: 'https://images.unsplash.com/photo-1601314167099-232775b083ab?auto=format&fit=crop&q=80&w=600', isNew: true, isOnSale: false, stock: 'high' },
-  { id: 9, name: 'Flavored Lassi', price: 2.49, oldPrice: 3.00, image: 'https://images.unsplash.com/photo-1570535218765-b1a9af73fb4e?auto=format&fit=crop&q=80&w=600', isNew: false, isOnSale: true, discount: '15% OFF', stock: 'high' },
-  { id: 11, name: 'Fresh Curd', price: 1.49, image: 'https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&q=80&w=600', isNew: true, isOnSale: false, stock: 'low' },
 ];
 
 const HERO_SLIDES = [
@@ -76,67 +58,7 @@ const HERO_SLIDES = [
   }
 ];
 
-const ProductCard = ({ product, onClick }: { product: any, onClick: () => void }) => (
-  <Card className="group overflow-hidden border-none shadow-sm hover:shadow-md transition-all duration-300">
-    <CardHeader className="p-0 relative aspect-[4/5] overflow-hidden bg-muted">
-      {product.image ? (
-        <img 
-          src={product.image} 
-          alt={product.name} 
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
-        />
-      ) : (
-        <div className="flex items-center justify-center h-full text-muted-foreground">{product.name}</div>
-      )}
-      
-      <div className="absolute top-3 right-3 flex flex-col gap-2">
-        {product.isNew && <Badge className="bg-green-600 hover:bg-green-700">NEW</Badge>}
-        {product.isOnSale && <Badge variant="destructive">SALE</Badge>}
-        {product.discount && <Badge variant="outline" className="bg-amber-500 text-white border-none">{product.discount}</Badge>}
-      </div>
-
-      {product.stock === 'low' && (
-        <div className="absolute bottom-0 left-0 right-0 bg-orange-500/90 text-white text-center py-1.5 text-xs font-bold">
-           Only Few Left!
-        </div>
-      )}
-      <Button 
-        size="icon" 
-        variant="secondary" 
-        className="absolute bottom-4 right-4 rounded-full opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 shadow-lg"
-      >
-        <Heart className="h-4 w-4" />
-      </Button>
-    </CardHeader>
-    <CardContent className="p-5">
-      <div className="flex justify-between items-start mb-2">
-        <h3 className="font-bold text-lg leading-tight group-hover:text-primary transition-colors">{product.name}</h3>
-        <div className="flex items-center">
-          <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-          <span className="text-sm ml-1 font-medium text-muted-foreground">4.8</span>
-        </div>
-      </div>
-      <div className="flex items-center gap-2 mb-4">
-        <span className="text-2xl font-extrabold text-blue-700">{convertUsdToInr(product.price)}</span>
-        {product.oldPrice && (
-          <span className="text-sm text-muted-foreground line-through">{convertUsdToInr(product.oldPrice)}</span>
-        )}
-      </div>
-      <Button 
-        className="w-full h-11 font-bold rounded-xl"
-        onClick={(e) => {
-          e.stopPropagation();
-          onClick();
-        }}
-      >
-        <ShoppingCart className="mr-2 h-4 w-4" /> Add to Cart
-      </Button>
-    </CardContent>
-  </Card>
-);
-
 export default function EcommerceHome() {
-  const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<any>(null);
   const [carouselApi, setCarouselApi] = useState<CarouselApi>();
@@ -165,12 +87,6 @@ export default function EcommerceHome() {
     setUser(null);
   };
 
-  const handleProductClick = () => {
-    if (!checkUserExists()) {
-      router.push('/login');
-    }
-  };
-
   if (loading) {
     return (
       <div className="flex justify-center items-center h-screen bg-background">
@@ -181,56 +97,7 @@ export default function EcommerceHome() {
 
   return (
     <div className="min-h-screen bg-background text-foreground selection:bg-primary/20">
-      {/* NAVBAR */}
-      <header className="sticky top-0 z-50 w-full bg-background/80 backdrop-blur-xl border-b border-border transition-all duration-300">
-        <div className="container mx-auto px-6 h-20 flex justify-between items-center">
-          <div className="flex items-center gap-3 group cursor-pointer" onClick={() => router.push('/')}>
-            <div className="bg-primary p-2 rounded-xl text-primary-foreground group-hover:rotate-12 transition-transform duration-300">
-              <Store className="h-6 w-6" />
-            </div>
-            <h1 className="text-2xl font-black tracking-tight text-primary">Modern Dairy</h1>
-          </div>
-          
-          <div className="hidden md:flex gap-8 items-center font-medium">
-            <a href="#" className="hover:text-primary transition-colors uppercase text-sm tracking-widest">Home</a>
-            <a href="#" className="hover:text-primary transition-colors uppercase text-sm tracking-widest">Products</a>
-            <a href="#" className="hover:text-primary transition-colors uppercase text-sm tracking-widest">About</a>
-          </div>
-
-          <div className="flex gap-4 items-center">
-            {!user ? (
-              <Button size="lg" className="rounded-full px-8 font-bold" onClick={() => router.push('/login')}>
-                Login
-              </Button>
-            ) : (
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2 bg-muted px-4 py-2 rounded-full border border-border">
-                  <User className="h-4 w-4 text-primary" />
-                  <span className="text-sm font-semibold max-w-[100px] truncate">
-                    {user?.username || user?.firstName || 'Customer'}
-                  </span>
-                </div>
-                <Button 
-                  variant="ghost" 
-                  size="icon"
-                  className="rounded-full text-destructive hover:bg-destructive/10"
-                  onClick={handleLogout}
-                >
-                  <LogOut className="h-5 w-5" />
-                </Button>
-              </div>
-            )}
-            <Button 
-              variant="outline" 
-              size="icon"
-              className="rounded-full hover:bg-primary hover:text-primary-foreground transition-colors"
-              onClick={() => router.push('/dashboard/login')}
-            >
-              <Settings className="h-5 w-5" />
-            </Button>
-          </div>
-        </div>
-      </header>
+      <Navbar user={user} handleLogout={handleLogout} />
       
       <main className="w-full">
         {/* HERO CAROUSEL */}
@@ -325,22 +192,6 @@ export default function EcommerceHome() {
             </div>
           </section>
 
-          {/* POPULAR PRODUCTS */}
-          <section className="space-y-10">
-            <div className="flex justify-between items-end">
-              <div className="space-y-2">
-                <Badge variant="secondary" className="px-3 py-1 font-bold uppercase tracking-widest text-[10px]">Hot Deals</Badge>
-                <h2 className="text-4xl font-black">Most Popular Products</h2>
-              </div>
-              <Button size="lg" variant="outline" className="rounded-xl font-bold">See Collection</Button>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-8">
-              {POPULAR_PRODUCTS.map((prod) => (
-                <ProductCard key={prod.id} product={prod} onClick={handleProductClick} />
-              ))}
-            </div>
-          </section>
-
           {/* PROMO BANNERS */}
           <section className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <div className="relative rounded-[2.5rem] overflow-hidden group h-[340px]">
@@ -362,41 +213,10 @@ export default function EcommerceHome() {
               </div>
             </div>
           </section>
-
-          {/* WEEKLY SPECIALS */}
-          <section className="space-y-10">
-            <div className="flex justify-between items-end">
-              <div className="space-y-2">
-                <Badge variant="secondary" className="px-3 py-1 font-bold uppercase tracking-widest text-[10px]">Weekly Selection</Badge>
-                <h2 className="text-4xl font-black">This Week’s Specials</h2>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-8">
-              {WEEKLY_SPECIALS.map((prod) => (
-                <ProductCard key={prod.id} product={prod} onClick={handleProductClick} />
-              ))}
-            </div>
-          </section>
         </div>
       </main>
       
-      <footer className="bg-muted py-20 border-t border-border">
-        <div className="container mx-auto px-6 flex flex-col items-center space-y-6">
-          <div className="flex items-center gap-2">
-             <Store className="h-6 w-6 text-primary" />
-             <span className="text-xl font-black text-primary">Modern Dairy</span>
-          </div>
-          <p className="text-muted-foreground text-center max-w-md">Providing nutrition and freshness to your family since 1995. Sustainable, pure, and always fresh.</p>
-          <div className="flex gap-8 text-sm font-bold uppercase tracking-widest">
-            <a href="#" className="hover:text-primary transition-colors">Privacy</a>
-            <a href="#" className="hover:text-primary transition-colors">Terms</a>
-            <a href="#" className="hover:text-primary transition-colors">Contact</a>
-          </div>
-          <div className="text-muted-foreground pt-10 text-xs">
-            Modern Dairy © {new Date().getFullYear()} • Professional Ecommerce UI
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }
