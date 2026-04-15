@@ -1,7 +1,9 @@
 package com.dairy.backend.product.packaged.type;
 
 import com.dairy.backend.auth.User;
+import com.dairy.backend.milk.MilkType;
 import com.dairy.backend.product.ProductType;
+import com.dairy.backend.product.StockSource;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -37,6 +39,12 @@ public class PackagedProductType {
 
     @Column(nullable = false)
     private int shelfLifeDays;
+
+    @Enumerated(EnumType.STRING)
+    private StockSource stockSource;
+
+    @Enumerated(EnumType.STRING)
+    private MilkType milkType;
 
     @ManyToOne
     private User user;

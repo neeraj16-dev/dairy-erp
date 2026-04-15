@@ -5,6 +5,7 @@ import com.dairy.backend.auth.UserRepository;
 import com.dairy.backend.exception.BadRequestException;
 import com.dairy.backend.product.ProductType;
 import com.dairy.backend.product.ProductTypeRepository;
+import com.dairy.backend.product.StockSource;
 import com.dairy.backend.product.packaged.type.dto.PackagedProductTypeRequest;
 import com.dairy.backend.product.packaged.type.dto.PackagedProductTypeResponse;
 import lombok.RequiredArgsConstructor;
@@ -43,14 +44,43 @@ public class PackagedProductTypeService {
             throw new BadRequestException("Invalid values");
         }
 
-        repository.findByUserIdAndProductIdAndUnitSize(
-                user.getId(),
-                product.getId(),
-                request.getUnitSize()
-        ).ifPresent(p -> {
-            throw new BadRequestException("Packaged type already exists");
-        });
+        // =====================================================
+        // 🔥 DETERMINE STOCK SOURCE
+        // =====================================================
+        StockSource source = product.getStockSource();
 
+        // =====================================================
+        // 🔥 DUPLICATE CHECK (FIXED)
+        // =====================================================
+        if (source == StockSource.MILK) {
+
+            if (request.getMilkType() == null) {
+                throw new BadRequestException("Milk type is required for milk products");
+            }
+
+            repository.findByUserIdAndProductIdAndUnitSizeAndMilkType(
+                    user.getId(),
+                    product.getId(),
+                    request.getUnitSize(),
+                    request.getMilkType()
+            ).ifPresent(p -> {
+                throw new BadRequestException("Packaged type already exists");
+            });
+
+        } else {
+
+            repository.findByUserIdAndProductIdAndUnitSize(
+                    user.getId(),
+                    product.getId(),
+                    request.getUnitSize()
+            ).ifPresent(p -> {
+                throw new BadRequestException("Packaged type already exists");
+            });
+        }
+
+        // =====================================================
+        // 🔥 CREATE ENTITY
+        // =====================================================
         PackagedProductType entity = PackagedProductType.builder()
                 .product(product)
                 .name(request.getName())
@@ -58,6 +88,8 @@ public class PackagedProductTypeService {
                 .price(request.getPrice())
                 .shelfLifeDays(request.getShelfLifeDays())
                 .imageUrl(request.getImageUrl())
+                .stockSource(source) // 🔥 IMPORTANT
+                .milkType(source == StockSource.MILK ? request.getMilkType() : null) // 🔥 IMPORTANT
                 .user(user)
                 .build();
 
@@ -85,6 +117,10 @@ public class PackagedProductTypeService {
         existing.setPrice(request.getPrice());
         existing.setImageUrl(request.getImageUrl());
         existing.setShelfLifeDays(request.getShelfLifeDays());
+
+        if (existing.getStockSource() == StockSource.MILK) {
+            existing.setMilkType(request.getMilkType());
+        }
 
         return PackagedProductTypeMapper.toResponse(repository.save(existing));
     }

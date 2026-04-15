@@ -108,9 +108,9 @@ export default function EcommerceHome() {
                 <CarouselItem key={slide.id}>
                   <div className={cn("w-full bg-gradient-to-br py-16 md:py-24 px-6 md:px-12", slide.bg)}>
                     <div className="container mx-auto grid grid-cols-1 md:grid-cols-2 items-center gap-12">
-                      <div className="text-center md:text-left space-y-8 animate-in fade-in slide-in-from-left duration-700">
+                      <div className="text-center md:text-left space-y-6 sm:space-y-8 animate-in fade-in slide-in-from-left duration-700">
                         <Badge variant="outline" className="px-4 py-1 text-primary border-primary/20 bg-primary/5 font-semibold tracking-wider">PREMIUM QUALITY</Badge>
-                        <h2 className="text-5xl md:text-7xl font-extrabold text-foreground leading-[1.1] tracking-tight">
+                        <h2 className="text-4xl sm:text-5xl md:text-7xl font-extrabold text-foreground leading-[1.1] tracking-tight">
                           {slide.title} 
                           <span className="text-primary block md:inline">{slide.highlight}</span>
                         </h2>
@@ -167,10 +167,10 @@ export default function EcommerceHome() {
 
           {/* CATEGORIES */}
           <section className="space-y-10">
-            <div className="flex justify-between items-end">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4">
               <div className="space-y-2">
                 <Badge variant="secondary" className="px-3 py-1 font-bold uppercase tracking-widest text-[10px]">Essentials</Badge>
-                <h2 className="text-4xl font-black">Popular Categories</h2>
+                <h2 className="text-3xl sm:text-4xl font-black">Popular Categories</h2>
               </div>
               <Button variant="link" className="font-bold text-primary p-0 h-auto">View All Categories <ChevronRight className="ml-1 h-4 w-4" /></Button>
             </div>

@@ -5,6 +5,7 @@ import com.dairy.backend.auth.UserRepository;
 import com.dairy.backend.exception.BadRequestException;
 import com.dairy.backend.product.ProductType;
 import com.dairy.backend.product.ProductTypeRepository;
+import com.dairy.backend.product.StockSource;
 import com.dairy.backend.product.summary.ProductInventoryResponse;
 import com.dairy.backend.product.transaction.dto.ProductTransactionRequest;
 import com.dairy.backend.product.transaction.dto.ProductTransactionResponse;
@@ -91,19 +92,25 @@ public class ProductTransactionService {
 
         return ProductTransactionMapper.toResponse(repository.save(t));
     }
+
     public List<ProductInventoryResponse> getInventorySummary() {
+
         User user = getCurrentUser();
 
         List<ProductType> products = productRepository.findByUserId(user.getId());
 
-        return products.stream().map(product -> {
-            double stock = repository.getProductStock(user.getId(), product.getId());
-            return new ProductInventoryResponse(
-                    product.getId(),
-                    product.getName(),
-                    stock
-            );
-        }).toList();
+        return products.stream()
+                // 🔥 FILTER OUT MILK
+                .filter(p -> p.getStockSource() == StockSource.RAW_PRODUCT)
+                .map(product -> {
+                    double stock = repository.getProductStock(user.getId(), product.getId());
+                    return new ProductInventoryResponse(
+                            product.getId(),
+                            product.getName(),
+                            stock
+                    );
+                })
+                .toList();
     }
 
     public ProductTransactionResponse update(Long id, ProductTransactionRequest request) {

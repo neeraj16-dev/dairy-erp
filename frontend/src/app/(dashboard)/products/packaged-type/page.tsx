@@ -15,6 +15,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 
 interface PackagedType {
@@ -26,12 +33,15 @@ interface PackagedType {
     productName: string;
     shelfLifeDays: number;
     unitSize: number;
+    milkType?: string;
     imageError?: boolean;
 }
 
 export default function PackagedTypePage() {
     const { toast } = useToast();
     const [items, setItems] = useState<PackagedType[]>([]);
+    const [productTypes, setProductTypes] = useState<{id: number, name: string, unit: string}[]>([]);
+    const [milkTypes, setMilkTypes] = useState<{type: string, unit: string}[]>([]);
     
     // Modal states
     const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -47,6 +57,7 @@ export default function PackagedTypePage() {
         shelfLifeDays: "",
         unitSize: "",
         imageUrl: "",
+        milkType: "",
     });
 
     const fetchData = async () => {
@@ -67,8 +78,40 @@ export default function PackagedTypePage() {
         }
     };
 
+    const fetchProductTypes = async () => {
+        try {
+            const token = localStorage.getItem("token");
+            const res = await fetch("http://localhost:8080/api/product-types", {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setProductTypes(data);
+            }
+        } catch (error) {
+            console.error("Error fetching product types:", error);
+        }
+    };
+
+    const fetchMilkTypesList = async () => {
+        try {
+            const token = localStorage.getItem("token");
+            const res = await fetch("http://localhost:8080/api/milk-types", {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setMilkTypes(data);
+            }
+        } catch (error) {
+            console.error("Error fetching milk types:", error);
+        }
+    };
+
     React.useEffect(() => {
         fetchData();
+        fetchProductTypes();
+        fetchMilkTypesList();
     }, []);
 
     const handleAdd = () => {
@@ -81,6 +124,7 @@ export default function PackagedTypePage() {
             shelfLifeDays: "",
             unitSize: "",
             imageUrl: "",
+            milkType: "",
         });
         setIsDialogOpen(true);
     };
@@ -95,6 +139,7 @@ export default function PackagedTypePage() {
             shelfLifeDays: item.shelfLifeDays.toString(),
             unitSize: item.unitSize.toString(),
             imageUrl: item.imageUrl || "",
+            milkType: item.milkType || "",
         });
         setIsDialogOpen(true);
     };
@@ -105,16 +150,16 @@ export default function PackagedTypePage() {
     };
 
     const handleSave = async () => {
-        if (!formData.name || !formData.price || !formData.productId) {
+        if (!formData.name || !formData.price) {
             toast({
                 title: "Validation Error",
-                description: "Name, price and Product ID are required.",
+                description: "Name and price are required.",
                 variant: "destructive",
             });
             return;
         }
 
-        const payload = {
+        const payload: any = {
             productId: parseInt(formData.productId) || 0,
             name: formData.name,
             unitSize: parseFloat(formData.unitSize) || 0,
@@ -122,6 +167,18 @@ export default function PackagedTypePage() {
             shelfLifeDays: parseInt(formData.shelfLifeDays) || 0,
             imageUrl: formData.imageUrl || ""
         };
+
+        if (formData.productId === "1") {
+            if (!formData.milkType) {
+                toast({
+                    title: "Validation Error",
+                    description: "Milk Type is required.",
+                    variant: "destructive",
+                });
+                return;
+            }
+            payload.milkType = formData.milkType;
+        }
 
         try {
             const token = localStorage.getItem("token");
@@ -292,25 +349,52 @@ export default function PackagedTypePage() {
                             />
                         </div>
                         
-                        <div className="space-y-2 col-span-2 sm:col-span-1">
+                        <div className="space-y-2 col-span-2">
                             <Label htmlFor="productName">Base Product</Label>
-                            <Input
-                                id="productName"
-                                value={formData.productName}
-                                onChange={(e) => setFormData({ ...formData, productName: e.target.value })}
-                                placeholder="e.g. Milk 1L"
-                            />
+                            <Select 
+                                value={formData.productId ? formData.productId.toString() : undefined} 
+                                onValueChange={(val) => {
+                                    const selectedType = productTypes.find(t => t.id.toString() === val);
+                                    setFormData({
+                                        ...formData, 
+                                        productId: val,
+                                        productName: selectedType ? selectedType.name : ""
+                                    });
+                                }}
+                            >
+                                <SelectTrigger id="productName">
+                                    <SelectValue placeholder="Select a base product" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {productTypes.map(type => (
+                                        <SelectItem key={type.id} value={type.id.toString()}>
+                                            {type.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                         </div>
-                        <div className="space-y-2 col-span-2 sm:col-span-1">
-                            <Label htmlFor="productId">Product ID (Internal)</Label>
-                            <Input
-                                id="productId"
-                                type="number"
-                                value={formData.productId}
-                                onChange={(e) => setFormData({ ...formData, productId: e.target.value })}
-                                placeholder="1"
-                            />
-                        </div>
+
+                        {formData.productId === "1" && (
+                            <div className="space-y-2 col-span-2">
+                                <Label htmlFor="milkType">Milk Type</Label>
+                                <Select 
+                                    value={formData.milkType || undefined} 
+                                    onValueChange={(val) => setFormData({ ...formData, milkType: val })}
+                                >
+                                    <SelectTrigger id="milkType">
+                                        <SelectValue placeholder="Select milk type" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {milkTypes.map(type => (
+                                            <SelectItem key={type.type} value={type.type}>
+                                                {type.type}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        )}
 
                         <div className="space-y-2 col-span-2 sm:col-span-1">
                             <Label htmlFor="unitSize">Unit Size (g/L)</Label>

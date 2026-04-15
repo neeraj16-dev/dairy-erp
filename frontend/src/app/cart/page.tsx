@@ -77,7 +77,7 @@ export default function CartPage() {
                   dataSource={cartItems}
                   renderItem={(item) => (
                     <List.Item className="p-6 border-b border-border hover:bg-muted/50 transition-colors">
-                      <div className="flex w-full gap-6 items-center">
+                      <div className="flex flex-col sm:flex-row w-full gap-4 sm:gap-6 items-start sm:items-center">
                         <div className="h-24 w-24 rounded-xl overflow-hidden bg-muted shrink-0 cursor-pointer" onClick={() => router.push(`/product/${item.id}`)}>
                           <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
                         </div>

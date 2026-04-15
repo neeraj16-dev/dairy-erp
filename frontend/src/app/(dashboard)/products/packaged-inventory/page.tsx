@@ -152,6 +152,13 @@ export default function PackagedInventoryPage() {
                 quantity: Number(adjustForm.quantity)
             };
 
+            const itemNameLc = selectedItem.name.toLowerCase();
+            if (itemNameLc.includes("cow")) {
+                payload.milkType = "COW";
+            } else if (itemNameLc.includes("buffalo")) {
+                payload.milkType = "BUFFALO";
+            }
+
             if (adjustType === "remove") {
                 if (!adjustForm.lotId || !adjustForm.reason) {
                     toast({ title: "Validation Error", description: "Lot ID and Reason are required for removals.", variant: "destructive" });

@@ -35,6 +35,7 @@ public class ProductTypeService {
         ProductType product = ProductType.builder()
                 .name(request.getName())
                 .unit(request.getUnit())
+                .stockSource(request.getStockSource()) // NEW
                 .user(user)
                 .build();
 
@@ -64,6 +65,7 @@ public class ProductTypeService {
 
         existing.setName(request.getName());
         existing.setUnit(request.getUnit());
+        existing.setStockSource(request.getStockSource());
 
         return ProductTypeMapper.toResponse(repository.save(existing));
     }

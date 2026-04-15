@@ -87,9 +87,9 @@ export default function CheckoutPage() {
       <Navbar user={user} handleLogout={handleLogout} />
 
       <main className="flex-grow w-full container mx-auto px-6 py-12">
-        <div className="mb-10">
-          <h1 className="text-4xl lg:text-5xl font-black tracking-tight flex items-center gap-4">
-            <ShieldCheck className="h-10 w-10 text-primary" /> Secure Checkout
+        <div className="mb-8 pl-0">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight flex items-center gap-2 sm:gap-4">
+            <ShieldCheck className="h-8 w-8 sm:h-10 sm:w-10 text-primary" /> Secure Checkout
           </h1>
         </div>
 

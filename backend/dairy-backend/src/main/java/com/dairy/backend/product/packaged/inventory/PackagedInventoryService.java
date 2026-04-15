@@ -3,13 +3,17 @@ package com.dairy.backend.product.packaged.inventory;
 import com.dairy.backend.auth.User;
 import com.dairy.backend.auth.UserRepository;
 import com.dairy.backend.exception.BadRequestException;
+import com.dairy.backend.milk.MilkType;
 import com.dairy.backend.product.ProductType;
+import com.dairy.backend.product.StockSource;
 import com.dairy.backend.product.packaged.inventory.dto.*;
 import com.dairy.backend.product.packaged.type.PackagedProductType;
 import com.dairy.backend.product.packaged.type.PackagedProductTypeRepository;
 import com.dairy.backend.product.transaction.dto.ProductTransactionRequest;
 import com.dairy.backend.product.transaction.ProductTransactionService;
 import com.dairy.backend.product.transaction.TransactionType;
+import com.dairy.backend.stock.adjustment.StockAdjustmentService;
+import com.dairy.backend.stock.adjustment.dto.StockAdjustmentRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.*;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -26,6 +30,7 @@ public class PackagedInventoryService {
     private final PackagedInventoryRepository repository;
     private final PackagedInventoryTransactionRepository transactionRepository;
     private final PackagedProductTypeRepository packagedTypeRepository;
+    private final StockAdjustmentService stockAdjustmentService;
     private final UserRepository userRepository;
 
     // 🔥 NEW (IMPORTANT)
@@ -53,29 +58,61 @@ public class PackagedInventoryService {
             throw new BadRequestException("Invalid quantity");
         }
 
-        ProductType product = type.getProduct();
+        double totalUnits = request.getQuantity();
+        double unitSize = type.getUnitSize();
+        double totalConsumption = totalUnits * unitSize;
 
-        // 🔥 CHECK IF MILK PACKET (skip deduction)
-        boolean isMilkPacket = product.getName().toLowerCase().contains("milk");
+        // =====================================================
+        // 🔥 ROUTING BASED ON STOCK SOURCE (SINGLE SOURCE OF TRUTH)
+        // =====================================================
 
-        // 🔥 CALCULATE RAW USAGE
-        double totalRawUsed = request.getQuantity() * type.getUnitSize();
+        StockSource source = type.getStockSource();
 
-        // 🔥 STEP 1: DEDUCT RAW STOCK FIRST
-        if (!isMilkPacket) {
+        if (source == StockSource.MILK) {
 
-            ProductTransactionRequest rawDeduction = new ProductTransactionRequest();
-            rawDeduction.setProductId(product.getId());
-            rawDeduction.setType(TransactionType.OUT);
-            rawDeduction.setQuantity(totalRawUsed);
-            rawDeduction.setReason("Used for packaging: " + type.getName());
-            rawDeduction.setDate(LocalDate.now());
+            if (request.getMilkType() == null) {
+                throw new BadRequestException("Milk type is required (COW / BUFFALO)");
+            }
 
-            // ❗ THIS WILL THROW ERROR IF NOT ENOUGH STOCK
-            productTransactionService.add(rawDeduction);
+            MilkType milkType = request.getMilkType();
+
+            double availableMilk = stockAdjustmentService.getAvailableMilk(user, milkType);
+
+            if (totalConsumption > availableMilk) {
+                throw new BadRequestException("Not enough milk available");
+            }
+
+            StockAdjustmentRequest milkRequest = new StockAdjustmentRequest();
+            milkRequest.setType(milkType);
+            milkRequest.setQuantity(totalConsumption);
+            milkRequest.setReason("Used for packaging: " + type.getName());
+            milkRequest.setDate(LocalDate.now());
+
+            stockAdjustmentService.addAdjustment(milkRequest);
         }
 
-        // 🔥 STEP 2: CREATE LOT
+        else if (source == StockSource.RAW_PRODUCT) {
+
+            ProductType product = type.getProduct();
+
+            ProductTransactionRequest rawRequest = new ProductTransactionRequest();
+            rawRequest.setProductId(product.getId());
+            rawRequest.setType(TransactionType.OUT);
+            rawRequest.setQuantity(totalConsumption);
+            rawRequest.setReason("Used for packaging: " + type.getName());
+            rawRequest.setDate(LocalDate.now());
+
+            productTransactionService.add(rawRequest);
+        }
+
+        else {
+            throw new BadRequestException("Invalid stock source");
+        }
+
+        // =====================================================
+        // 🔥 CREATE LOT
+        // =====================================================
+
         String lotId = "LOT-" + type.getId() + "-" + System.currentTimeMillis();
 
         LocalDate today = LocalDate.now();
@@ -93,7 +130,6 @@ public class PackagedInventoryService {
 
         repository.save(inventory);
 
-        // 🔥 STEP 3: SAVE TRANSACTION
         transactionRepository.save(
                 PackagedInventoryTransaction.builder()
                         .packagedType(type)
@@ -177,7 +213,7 @@ public class PackagedInventoryService {
 
             int available = stockMap.getOrDefault(type.getId(), 0);
 
-            String unit = type.getProduct().getName().toLowerCase().contains("milk")
+            String unit = type.getProduct().getStockSource() == StockSource.MILK
                     ? "L"
                     : "g";
 
@@ -222,5 +258,51 @@ public class PackagedInventoryService {
                 endDate,
                 pageable
         ).map(PackagedInventoryTransactionMapper::toResponse);
+    }
+
+    @Transactional
+    public void removeStockForSale(Long packagedTypeId, int quantity) {
+
+        User user = getCurrentUser();
+
+        List<PackagedInventory> lots =
+                repository.findByUserIdAndPackagedTypeIdOrderByProductionDateAsc(
+                        user.getId(), packagedTypeId
+                );
+
+        int remainingToDeduct = quantity;
+
+        for (PackagedInventory lot : lots) {
+
+            if (remainingToDeduct <= 0) break;
+
+            int available = lot.getRemainingUnits();
+
+            if (available <= 0) continue;
+
+            int deduct = Math.min(available, remainingToDeduct);
+
+            lot.setRemainingUnits(available - deduct);
+            repository.save(lot);
+
+            // 🔥 transaction per lot
+            transactionRepository.save(
+                    PackagedInventoryTransaction.builder()
+                            .packagedType(lot.getPackagedType())
+                            .lotId(lot.getLotId())
+                            .type(TransactionType.OUT)
+                            .quantity(deduct)
+                            .reason("SALE")
+                            .date(LocalDate.now())
+                            .user(user)
+                            .build()
+            );
+
+            remainingToDeduct -= deduct;
+        }
+
+        if (remainingToDeduct > 0) {
+            throw new BadRequestException("Not enough stock");
+        }
     }
 }

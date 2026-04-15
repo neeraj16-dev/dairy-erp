@@ -22,6 +22,9 @@ public class ProductType {
     @Column(nullable = false)
     private String unit; // L, g, packet
 
+    @Enumerated(EnumType.STRING)
+    private StockSource stockSource;
+
     @ManyToOne
     @JoinColumn(name = "user_id")
     private User user;
