@@ -49,15 +49,17 @@ export default function ProductsPage() {
             const summaries: ProductSummary[] = summaryRes.ok ? await summaryRes.json() : [];
 
             // Combine
-            const combined: ProductData[] = pTypes.map(t => {
-                const s = summaries.find(x => x.productId === t.id);
-                return {
-                    id: t.id,
-                    name: t.name,
-                    unit: t.unit,
-                    stock: s ? s.quantity : 0
-                };
-            });
+            const combined: ProductData[] = pTypes
+                .filter(t => t.id !== 1 && t.name !== "Milk")
+                .map(t => {
+                    const s = summaries.find(x => x.productId === t.id);
+                    return {
+                        id: t.id,
+                        name: t.name,
+                        unit: t.unit,
+                        stock: s ? s.quantity : 0
+                    };
+                });
             setProducts(combined);
 
 

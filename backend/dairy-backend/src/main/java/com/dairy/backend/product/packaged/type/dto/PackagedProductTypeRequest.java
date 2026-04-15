@@ -1,5 +1,6 @@
 package com.dairy.backend.product.packaged.type.dto;
 
+import com.dairy.backend.milk.MilkType;
 import lombok.*;
 
 @Getter
@@ -12,4 +13,5 @@ public class PackagedProductTypeRequest {
     private double price;
     private String imageUrl;
     private int shelfLifeDays;
+    private MilkType milkType;
 }

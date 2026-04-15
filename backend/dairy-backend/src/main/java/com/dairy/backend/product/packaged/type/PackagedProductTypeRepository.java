@@ -1,5 +1,6 @@
 package com.dairy.backend.product.packaged.type;
 
+import com.dairy.backend.milk.MilkType;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -13,5 +14,12 @@ public interface PackagedProductTypeRepository extends JpaRepository<PackagedPro
             Long userId,
             Long productId,
             double unitSize
+    );
+
+    Optional<PackagedProductType> findByUserIdAndProductIdAndUnitSizeAndMilkType(
+            Long userId,
+            Long productId,
+            double unitSize,
+            MilkType milkType
     );
 }

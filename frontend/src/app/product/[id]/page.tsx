@@ -15,6 +15,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
   const router = useRouter();
   const [user, setUser] = useState<any>(null);
   const [product, setProduct] = useState<any>(null);
+  const [quantity, setQuantity] = useState(1);
   const unwrappedParams = use(params);
 
   useEffect(() => {
@@ -47,8 +48,8 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
       return;
     }
     if (product) {
-      addToCart(product, 1);
-      message.success(`${product.name} added to cart!`);
+      addToCart(product, quantity);
+      message.success(`${quantity} ${product.name}(s) added to cart!`);
     }
   };
 
@@ -59,7 +60,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
       return;
     }
     if (product) {
-      addToCart(product, 1);
+      addToCart(product, quantity);
       router.push("/checkout");
     }
   };
@@ -142,23 +143,47 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
               </p>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-4 pt-4">
-              <Button 
-                size="large" 
-                className="h-14 px-8 font-bold text-lg rounded-xl flex-grow md:flex-grow-0 min-w-[200px]"
-                onClick={handleAddToCart}
-                icon={<ShoppingCart className="h-5 w-5" />}
-              >
-                Add to Cart
-              </Button>
-              <Button 
-                type="primary" 
-                size="large" 
-                className="h-14 px-8 font-bold text-lg rounded-xl flex-grow md:flex-grow-0 min-w-[200px] bg-primary"
-                onClick={handleBuyNow}
-              >
-                Buy Now
-              </Button>
+            <div className="flex flex-col gap-8 pt-2">
+              <div className="flex items-center gap-6">
+                <span className="font-bold text-lg">Quantity:</span>
+                <div className="flex items-center bg-muted rounded-xl border border-border p-1 w-fit">
+                  <Button 
+                    type="text" 
+                    className="flex text-2xl items-center justify-center font-black h-10 w-10 shrink-0 select-none pb-1"
+                    onClick={() => setQuantity(q => Math.max(1, q - 1))}
+                    disabled={quantity <= 1}
+                  >
+                    -
+                  </Button>
+                  <span className="w-12 text-center font-bold text-xl select-none">{quantity}</span>
+                  <Button 
+                    type="text" 
+                    className="flex text-2xl items-center justify-center font-black h-10 w-10 shrink-0 select-none pb-1"
+                    onClick={() => setQuantity(q => q + 1)}
+                  >
+                    +
+                  </Button>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-4">
+                <Button 
+                  size="large" 
+                  className="h-14 px-8 font-bold text-lg rounded-xl flex-grow md:flex-grow-0 min-w-[200px]"
+                  onClick={handleAddToCart}
+                  icon={<ShoppingCart className="h-5 w-5" />}
+                >
+                  Add to Cart
+                </Button>
+                <Button 
+                  type="primary" 
+                  size="large" 
+                  className="h-14 px-8 font-bold text-lg rounded-xl flex-grow md:flex-grow-0 min-w-[200px] bg-primary"
+                  onClick={handleBuyNow}
+                >
+                  Buy Now
+                </Button>
+              </div>
             </div>
           </Col>
         </Row>
