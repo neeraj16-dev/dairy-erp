@@ -5,11 +5,17 @@ import { useRouter } from "next/navigation";
 import { Row, Col, Card, Button, Badge as AntBadge, message } from "antd";
 import { Navbar } from "@/components/ecommerce/Navbar";
 import { Footer } from "@/components/ecommerce/Footer";
-import { getProductById } from "@/lib/ecommerce/dummy-data";
 import { addToCart } from "@/lib/ecommerce/cart";
-import { convertUsdToInr } from "@/lib/utils";
 import { ShoppingCart, ArrowLeft, Star } from "lucide-react";
 import { getUser } from "@/lib/auth";
+
+const formatInr = (price: number) => {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 2,
+  }).format(price);
+};
 
 export default function ProductDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
@@ -26,13 +32,25 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
   }, []);
 
   useEffect(() => {
-    if (unwrappedParams?.id) {
-      const p = getProductById(unwrappedParams.id);
-      if (p) {
-        setProduct(p);
-      } else {
-        router.push("/products");
+    const fetchProduct = async () => {
+      try {
+        const res = await fetch('http://localhost:8080/api/ecommerce/products');
+        if (res.ok) {
+          const data = await res.json();
+          const p = data.find((item: any) => item.id.toString() === unwrappedParams.id);
+          if (p) {
+            setProduct(p);
+          } else {
+            router.push("/products");
+          }
+        }
+      } catch (err) {
+        console.error("Failed to fetch product:", err);
       }
+    };
+
+    if (unwrappedParams?.id) {
+      fetchProduct();
     }
   }, [unwrappedParams, router]);
 
@@ -48,7 +66,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
       return;
     }
     if (product) {
-      addToCart(product, quantity);
+      addToCart({ ...product, image: product.imageUrl }, quantity);
       message.success(`${quantity} ${product.name}(s) added to cart!`);
     }
   };
@@ -60,7 +78,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
       return;
     }
     if (product) {
-      addToCart(product, quantity);
+      addToCart({ ...product, image: product.imageUrl }, quantity);
       router.push("/checkout");
     }
   };
@@ -93,21 +111,16 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
           <Col xs={24} lg={12}>
             <div className="sticky top-28 bg-muted rounded-3xl overflow-hidden aspect-[4/4] shadow-sm">
               <img 
-                src={product.image} 
+                src={product.imageUrl} 
                 alt={product.name} 
                 className="w-full h-full object-cover"
+                onError={(e) => { e.currentTarget.src = '/placeholder.png'; }}
               />
             </div>
           </Col>
 
           <Col xs={24} lg={12} className="flex flex-col justify-center space-y-8">
             <div className="space-y-4">
-              <div className="flex flex-wrap gap-2 mb-2">
-                {product.isNew && <AntBadge color="green" text="NEW ARRIVAL" className="font-bold text-xs" />}
-                {product.isOnSale && <AntBadge color="red" text="SALE" className="font-bold text-xs" />}
-                {product.discount && <AntBadge color="orange" text={product.discount} className="font-bold text-xs" />}
-              </div>
-
               <h1 className="text-4xl md:text-5xl font-black tracking-tight">{product.name}</h1>
               
               <div className="flex items-center space-x-4">
@@ -122,25 +135,24 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
 
             <div className="space-y-4">
               <div className="flex items-end gap-4">
-                <span className="text-4xl font-extrabold text-blue-700">{convertUsdToInr(product.price)}</span>
-                {product.oldPrice && (
-                  <span className="text-xl text-muted-foreground line-through pb-1">
-                    {convertUsdToInr(product.oldPrice)}
-                  </span>
-                )}
+                <span className="text-4xl font-extrabold text-blue-700">{formatInr(product.price)}</span>
               </div>
               
-              {product.stock === 'low' && (
+              {product.available <= 5 && (
                 <div className="inline-block bg-orange-100 text-orange-600 px-3 py-1.5 rounded-full text-sm font-bold">
-                  Hurry! Only Few Left In Stock
+                  Low stock alert! ({product.available} left)
                 </div>
               )}
             </div>
 
             <div className="py-6 border-y border-border">
               <p className="text-lg text-muted-foreground leading-relaxed">
-                {product.description || "Premium quality dairy product fresh from our farms to your table."}
+                Fresh and high-quality {product.name.toLowerCase()} sourced directly from our farm. Guaranteed purity and freshness for your daily needs.
               </p>
+              <div className="mt-4 flex items-center bg-secondary/50 px-4 py-2 rounded-xl w-fit">
+                <span className="font-semibold text-muted-foreground mr-2">Shelf Life:</span>
+                <span className="font-bold text-lg">{product.shelfLifeDays ? `${product.shelfLifeDays} Days` : 'Check packaging'}</span>
+              </div>
             </div>
 
             <div className="flex flex-col gap-8 pt-2">

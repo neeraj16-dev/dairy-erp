@@ -41,9 +41,12 @@ export function Navbar({ user, handleLogout }: NavbarProps) {
             </Button>
           ) : (
             <div className="flex items-center gap-2 sm:gap-4">
-              <div className="hidden md:flex items-center gap-2 bg-muted px-4 py-2 rounded-full border border-border">
+              <div 
+                className="hidden md:flex items-center gap-2 bg-muted px-4 py-2 rounded-full border border-border cursor-pointer hover:bg-muted/80 transition-colors"
+                onClick={() => router.push('/customer/profile')}
+              >
                 <User className="h-4 w-4 text-primary" />
-                <span className="text-sm font-semibold max-w-[100px] truncate">
+                <span className="text-sm font-semibold max-w-[100px] truncate select-none">
                   {user?.username || user?.firstName || 'Customer'}
                 </span>
               </div>

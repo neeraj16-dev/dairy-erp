@@ -21,7 +21,12 @@ public class OrderController {
     }
 
     @GetMapping("/customer/{customerId}")
-    public List<OrderHistoryResponse> getCustomerOrders(@PathVariable Long customerId) {
-        return service.getCustomerOrders(customerId);
+    public List<OrderHistoryResponse> getCustomerOrders(
+            @PathVariable Long customerId,
+            @RequestParam(required = false) Integer year,
+            @RequestParam(required = false) Integer month,
+            @RequestParam(required = false) OrderStatus status
+    ) {
+        return service.getCustomerOrders(customerId, year, month, status);
     }
 }

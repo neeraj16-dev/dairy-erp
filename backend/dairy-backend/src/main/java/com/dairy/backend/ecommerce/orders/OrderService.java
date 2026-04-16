@@ -38,10 +38,10 @@ public class OrderService {
 
         // 🔥 1. FETCH CUSTOMER
         Customer customer = customerRepository.findById(request.getCustomerId())
-                .orElseThrow(() -> new RuntimeException("Customer not found"));
+                .orElseThrow(() -> new BadRequestException("Customer not found"));
 
         if (request.getItems() == null || request.getItems().isEmpty()) {
-            throw new RuntimeException("No items in order");
+            throw new BadRequestException("No items in order");
         }
 
         // 🔥 2. CREATE ORDER
@@ -52,6 +52,7 @@ public class OrderService {
                 .address(request.getAddress())
                 .orderDate(LocalDate.now())
                 .delivered(false)
+                .status(OrderStatus.ORDERED)
                 .build();
 
         order = orderRepository.save(order);
@@ -62,19 +63,14 @@ public class OrderService {
         for (OrderItemRequest itemReq : request.getItems()) {
 
             if (itemReq.getQuantity() <= 0) {
-                throw new RuntimeException("Invalid quantity");
-            }
-
-            // 🔥 LIMIT 5 PER PRODUCT
-            if (itemReq.getQuantity() > 5) {
-                throw new RuntimeException("Max 5 quantity allowed per product");
+                throw new BadRequestException("Invalid quantity");
             }
 
             PackagedProductType product = packagedRepository.findById(itemReq.getPackagedProductTypeId())
-                    .orElseThrow(() -> new RuntimeException("Product not found"));
+                    .orElseThrow(() -> new BadRequestException("Product not found"));
 
-            // 🔥 CHECK AVAILABLE STOCK
-            int available = inventoryService.getSummary()
+            // ✅ CLEAN STOCK CHECK
+            int available = inventoryService.getSummaryForPublic()
                     .stream()
                     .filter(p -> p.getPackagedTypeId().equals(product.getId()))
                     .findFirst()
@@ -82,11 +78,11 @@ public class OrderService {
                     .orElse(0);
 
             if (itemReq.getQuantity() > available) {
-                throw new RuntimeException("Not enough stock for " + product.getName());
+                throw new BadRequestException("Not enough stock for " + product.getName());
             }
 
-            // 🔥 FIFO STOCK DEDUCTION (REAL FIX)
-            inventoryService.removeStockForSale(
+            // 🔥 FIFO STOCK DEDUCTION
+            inventoryService.removeStockForSalePublic(
                     product.getId(),
                     itemReq.getQuantity()
             );
@@ -109,12 +105,21 @@ public class OrderService {
         orderRepository.save(order);
     }
 
-    public List<OrderHistoryResponse> getCustomerOrders(Long customerId) {
-
+    public List<OrderHistoryResponse> getCustomerOrders(
+            Long customerId,
+            Integer year,
+            Integer month,
+            OrderStatus status
+    ) {
         Customer customer = customerRepository.findById(customerId)
                 .orElseThrow(() -> new RuntimeException("Customer not found"));
 
-        List<Order> orders = orderRepository.findByCustomerIdOrderByOrderDateDesc(customerId);
+        List<Order> orders = orderRepository.findFilteredOrders(
+                customerId,
+                year,
+                month,
+                status
+        );
 
         return orders.stream().map(order -> {
 
@@ -133,6 +138,8 @@ public class OrderService {
                     order.getOrderDate(),
                     order.getTotalAmount(),
                     order.isDelivered(),
+                    order.getStatus().name(),          // make sure this exists
+                    order.getDeliveredDate(),
                     itemResponses
             );
 

@@ -305,4 +305,115 @@ public class PackagedInventoryService {
             throw new BadRequestException("Not enough stock");
         }
     }
+
+    public int getAvailableStock(Long packagedTypeId) {
+
+        User user = getCurrentUser();
+
+        List<Object[]> raw = repository.getSummary(user.getId());
+
+        for (Object[] row : raw) {
+            Long typeId = (Long) row[0];
+            Number sum = (Number) row[1];
+
+            if (typeId.equals(packagedTypeId)) {
+                return sum != null ? sum.intValue() : 0;
+            }
+        }
+
+        return 0;
+    }
+
+    public int getAvailableStockForPublic(Long packagedTypeId) {
+
+        Long userId = 2L;
+
+        Integer stock = repository.getAvailableStock(userId, packagedTypeId);
+
+        return stock != null ? stock : 0;
+    }
+
+    public List<PackagedInventorySummaryResponse> getSummaryForPublic() {
+
+        Long userId = 2L; // 🔥 fixed dairy owner
+
+        List<Object[]> raw = repository.getSummary(userId);
+
+        Map<Long, Integer> stockMap = new HashMap<>();
+
+        for (Object[] row : raw) {
+            Long typeId = (Long) row[0];
+            Number sum = (Number) row[1];
+            stockMap.put(typeId, sum != null ? sum.intValue() : 0);
+        }
+
+        List<PackagedProductType> types =
+                packagedTypeRepository.findByUserId(userId);
+
+        return types.stream().map(type -> {
+
+            int available = stockMap.getOrDefault(type.getId(), 0);
+
+            String unit = type.getProduct().getStockSource() == StockSource.MILK
+                    ? "L"
+                    : "g";
+
+            return new PackagedInventorySummaryResponse(
+                    type.getId(),
+                    type.getName(),
+                    type.getProduct().getName(),
+                    type.getUnitSize(),
+                    unit,
+                    type.getPrice(),
+                    available,
+                    type.getImageUrl()
+            );
+
+        }).toList();
+    }
+
+    @Transactional
+    public void removeStockForSalePublic(Long packagedTypeId, int quantity) {
+
+        Long userId = 2L; // 🔥 fixed
+
+        List<PackagedInventory> lots =
+                repository.findByUserIdAndPackagedTypeIdOrderByProductionDateAsc(
+                        userId, packagedTypeId
+                );
+
+        int remainingToDeduct = quantity;
+
+        for (PackagedInventory lot : lots) {
+
+            if (remainingToDeduct <= 0) break;
+
+            int available = lot.getRemainingUnits();
+
+            if (available <= 0) continue;
+
+            int deduct = Math.min(available, remainingToDeduct);
+
+            lot.setRemainingUnits(available - deduct);
+            repository.save(lot);
+
+            transactionRepository.save(
+                    PackagedInventoryTransaction.builder()
+                            .packagedType(lot.getPackagedType())
+                            .lotId(lot.getLotId())
+                            .type(TransactionType.OUT)
+                            .quantity(deduct)
+                            .reason("SALE")
+                            .date(LocalDate.now())
+                            .user(lot.getUser())
+                            .build()
+            );
+
+            remainingToDeduct -= deduct;
+        }
+
+        if (remainingToDeduct > 0) {
+            throw new BadRequestException("Not enough stock");
+        }
+    }
 }
