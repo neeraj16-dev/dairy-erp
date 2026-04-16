@@ -35,4 +35,7 @@ public class Order {
     private LocalDate deliveredDate;
 
     private boolean delivered;
+
+    @Enumerated(EnumType.STRING)
+    private OrderStatus status;
 }

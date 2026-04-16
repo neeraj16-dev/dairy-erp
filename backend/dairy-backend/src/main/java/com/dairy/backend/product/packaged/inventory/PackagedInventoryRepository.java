@@ -21,4 +21,12 @@ public interface PackagedInventoryRepository extends JpaRepository<PackagedInven
         GROUP BY p.packagedType.id
     """)
     List<Object[]> getSummary(Long userId);
+
+    @Query("""
+        SELECT COALESCE(SUM(pi.remainingUnits), 0)
+        FROM PackagedInventory pi
+        WHERE pi.user.id = :userId
+        AND pi.packagedType.id = :packagedTypeId
+    """)
+    Integer getAvailableStock(Long userId, Long packagedTypeId);
 }

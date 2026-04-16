@@ -15,7 +15,10 @@ public class OrderHistoryResponse {
     private Long orderId;
     private LocalDate orderDate;
     private double totalAmount;
-    private boolean delivered;
+
+    private boolean delivered;   // keep
+    private String status;       // 🔥 ADD
+    private LocalDate deliveredDate; // 🔥 ADD
 
     private List<OrderItemResponse> items;
 }

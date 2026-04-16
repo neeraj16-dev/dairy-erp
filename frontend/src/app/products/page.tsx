@@ -4,25 +4,57 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Navbar } from '@/components/ecommerce/Navbar';
 import { Footer } from '@/components/ecommerce/Footer';
-import { ALL_PRODUCTS } from '@/lib/ecommerce/dummy-data';
 import { getUser } from '@/lib/auth';
 import { addToCart } from '@/lib/ecommerce/cart';
 import { Button } from '@/components/ui/button';
-import { Badge as AntBadge, message } from 'antd';
-import { convertUsdToInr } from '@/lib/utils';
+import { message } from 'antd';
 import { ShoppingCart } from 'lucide-react';
+
+interface ApiProduct {
+  id: number;
+  name: string;
+  price: number;
+  imageUrl: string;
+  available: number;
+  inStock: boolean;
+  shelfLifeDays: number;
+}
+
+const formatInr = (price: number) => {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 2,
+  }).format(price);
+};
 
 export default function ProductsPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<any>(null);
+  const [products, setProducts] = useState<ApiProduct[]>([]);
 
   useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const res = await fetch('http://localhost:8080/api/ecommerce/products');
+        if (res.ok) {
+          const data = await res.json();
+          setProducts(data);
+        }
+      } catch (err) {
+        console.error("Failed to fetch products:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     const currentUser = getUser();
     if (currentUser) {
       setUser(currentUser);
     }
-    setLoading(false);
+    
+    fetchProducts();
   }, []);
 
   const handleLogout = () => {
@@ -53,7 +85,7 @@ export default function ProductsPage() {
 
         {/* Vertical Product List */}
         <div className="flex flex-col gap-8 max-w-5xl mx-auto animate-in fade-in slide-in-from-bottom-8 duration-700 delay-150">
-          {ALL_PRODUCTS.map((product) => (
+          {products.map((product) => (
             <div 
               key={product.id} 
               className="flex flex-col md:flex-row bg-card rounded-3xl shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer overflow-hidden border border-border group"
@@ -62,19 +94,11 @@ export default function ProductsPage() {
               {/* Left Image Section */}
               <div className="w-full md:w-[320px] h-64 md:h-auto flex-shrink-0 bg-muted relative overflow-hidden">
                 <img 
-                  src={product.image} 
+                  src={product.imageUrl} 
                   alt={product.name} 
                   className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" 
+                  onError={(e) => { e.currentTarget.src = '/placeholder.png'; }}
                 />
-                <div className="absolute top-4 left-4 flex flex-col gap-2">
-                  {product.isNew && <AntBadge color="green" text="NEW" className="font-bold text-xs px-2 py-0.5 rounded shadow-sm" />}
-                  {product.isOnSale && <AntBadge color="red" text="SALE" className="font-bold text-xs px-2 py-0.5 rounded shadow-sm" />}
-                </div>
-                {product.discount && (
-                  <div className="absolute bottom-4 right-4 bg-amber-500 text-white font-black text-xs px-3 py-1 rounded-full shadow-lg">
-                    {product.discount}
-                  </div>
-                )}
               </div>
               
               {/* Right Content Section */}
@@ -82,32 +106,28 @@ export default function ProductsPage() {
                 <div className="flex flex-col sm:flex-row justify-between items-start mb-4 gap-4">
                    <div>
                      <h3 className="text-3xl font-black group-hover:text-primary transition-colors">{product.name}</h3>
-                     {product.stock === 'low' && <span className="text-orange-500 font-bold text-sm">Low in stock!</span>}
+                     {product.available <= 5 && <span className="text-orange-500 font-bold text-sm">Low stock alert! ({product.available} left)</span>}
                    </div>
                    <div className="flex flex-col sm:items-end">
-                     <span className="text-3xl font-extrabold text-blue-700 whitespace-nowrap">{convertUsdToInr(product.price)}</span>
-                     {product.oldPrice && (
-                        <span className="text-md text-muted-foreground line-through font-medium">
-                          {convertUsdToInr(product.oldPrice)}
-                        </span>
-                     )}
+                     <span className="text-3xl font-extrabold text-blue-700 whitespace-nowrap">{formatInr(product.price)}</span>
                    </div>
                 </div>
                 
                 <p className="text-muted-foreground text-lg leading-relaxed mb-8 flex-grow">
-                  {product.description}
+                  Fresh and high-quality {product.name.toLowerCase()} sourced directly from our farm. Guaranteed purity and freshness for your daily needs.
                 </p>
 
                 <div className="mt-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 pt-6 border-t border-border">
                   <div className="flex items-center bg-secondary/50 px-4 py-2 rounded-xl">
                     <span className="font-semibold text-muted-foreground mr-2">Shelf Life:</span>
-                    <span className="font-bold text-lg">{product.shelfLife || 'Check packaging'}</span>
+                    <span className="font-bold text-lg">{product.shelfLifeDays ? `${product.shelfLifeDays} Days` : 'Check packaging'}</span>
                   </div>
                   
                   <div className="flex gap-3 w-full sm:w-auto">
                     <Button 
                       variant="outline"
                       className="flex-grow sm:flex-grow-0 rounded-xl font-bold h-12 px-6 border-2 hover:bg-primary/5"
+                      disabled={!product.inStock || product.available === 0}
                       onClick={(e) => {
                         e.stopPropagation();
                         if (!getUser()) {
@@ -115,15 +135,17 @@ export default function ProductsPage() {
                           router.push('/login');
                           return;
                         }
-                        addToCart(product, 1);
+                        // Add mapping for image to match CartItem structure
+                        addToCart({ ...product, image: product.imageUrl }, 1);
                         message.success(`${product.name} added to cart`);
                       }}
                     >
                       <ShoppingCart className="h-5 w-5 mr-2"/>
-                      Add to Cart
+                      {product.inStock && product.available > 0 ? "Add to Cart" : "Out of Stock"}
                     </Button>
                     <Button 
                       className="flex-grow sm:flex-grow-0 rounded-xl font-bold h-12 px-8 text-md shadow-lg shadow-primary/20"
+                      disabled={!product.inStock || product.available === 0}
                       onClick={(e) => {
                         e.stopPropagation();
                         if (!getUser()) {
@@ -131,7 +153,7 @@ export default function ProductsPage() {
                           router.push('/login');
                           return;
                         }
-                        addToCart(product, 1);
+                        addToCart({ ...product, image: product.imageUrl }, 1);
                         router.push('/checkout');
                       }}
                     >

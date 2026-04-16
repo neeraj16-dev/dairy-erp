@@ -5,6 +5,7 @@ import com.dairy.backend.auth.UserRepository;
 import com.dairy.backend.ecommerce.dto.EcommerceProductResponse;
 import com.dairy.backend.exception.BadRequestException;
 import com.dairy.backend.product.packaged.inventory.PackagedInventoryRepository;
+import com.dairy.backend.product.packaged.inventory.PackagedInventoryService;
 import com.dairy.backend.product.packaged.type.PackagedProductType;
 import com.dairy.backend.product.packaged.type.PackagedProductTypeRepository;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +23,7 @@ public class EcommerceService {
     private final PackagedInventoryRepository inventoryRepository;
     private final PackagedProductTypeRepository packagedTypeRepository;
     private final UserRepository userRepository;
+    private final PackagedInventoryService inventoryService;
 
     private User getCurrentUser() {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
@@ -31,39 +33,32 @@ public class EcommerceService {
 
     public List<EcommerceProductResponse> getProducts() {
 
-        User user = getCurrentUser();
+        Long userId = 2L; // 🔥 TEMP: your dairy owner
 
-        // 🔥 get stock summary
-        List<Object[]> raw = inventoryRepository.getSummary(user.getId());
+        List<Object[]> raw = inventoryRepository.getSummary(userId);
 
         Map<Long, Integer> stockMap = new HashMap<>();
 
         for (Object[] row : raw) {
             Long typeId = (Long) row[0];
-            Number sum = (Number) row[1]; // important fix
+            Number sum = (Number) row[1];
             stockMap.put(typeId, sum != null ? sum.intValue() : 0);
         }
 
-        // 🔥 get all types (even 0 stock)
         List<PackagedProductType> types =
-                packagedTypeRepository.findByUserId(user.getId());
+                packagedTypeRepository.findByUserId(userId);
 
         return types.stream().map(type -> {
 
             int actualStock = stockMap.getOrDefault(type.getId(), 0);
-
-            boolean inStock = actualStock > 0;
-
-            // 🔥 cap display stock to 5
-            int displayStock = Math.min(actualStock, 5);
 
             return new EcommerceProductResponse(
                     type.getId(),
                     type.getName(),
                     type.getPrice(),
                     type.getImageUrl(),
-                    displayStock,
-                    inStock,
+                    actualStock,
+                    actualStock > 0,
                     type.getShelfLifeDays()
             );
 

@@ -7,10 +7,17 @@ import { CheckCircle2, ShieldCheck, CreditCard } from "lucide-react";
 import { Navbar } from "@/components/ecommerce/Navbar";
 import { Footer } from "@/components/ecommerce/Footer";
 import { getCart, clearCart, CartItem } from "@/lib/ecommerce/cart";
-import { convertUsdToInr } from "@/lib/utils";
 import { getUser } from "@/lib/auth";
 
 const { Title, Text } = Typography;
+
+const formatInr = (price: number) => {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 2,
+  }).format(price);
+};
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -18,6 +25,7 @@ export default function CheckoutPage() {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [form] = Form.useForm();
   const [isSuccess, setIsSuccess] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     const currentUser = getUser();
@@ -44,12 +52,40 @@ export default function CheckoutPage() {
     return cartItems.reduce((total, item) => total + item.price * item.quantity, 0);
   };
 
-  const onFinish = (values: any) => {
-    setTimeout(() => {
+  const onFinish = async (values: any) => {
+    setIsSubmitting(true);
+    try {
+      const payload = {
+        customerId: user?.id || 1, // Defaulting to 1 if user structure doesn't expose ID
+        phone: values.phone,
+        address: values.address,
+        items: cartItems.map(item => ({
+          packagedProductTypeId: item.id,
+          quantity: item.quantity
+        }))
+      };
+
+      const res = await fetch("http://localhost:8080/api/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to place order.");
+      }
+
       message.success("Order placed successfully!");
       clearCart();
       setIsSuccess(true);
-    }, 500);
+    } catch (err) {
+      console.error("Order submission failed:", err);
+      message.error("Failed to place order. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   if (isSuccess) {
@@ -131,9 +167,10 @@ export default function CheckoutPage() {
                   type="primary" 
                   htmlType="submit" 
                   size="large" 
+                  loading={isSubmitting}
                   className="w-full h-14 mt-6 rounded-xl font-bold text-lg text-white bg-primary hover:bg-primary/90 flex gap-3 items-center justify-center shadow-lg"
                 >
-                  <CreditCard className="w-6 h-6" /> Place Order ({convertUsdToInr(calculateTotal())})
+                  <CreditCard className="w-6 h-6" /> Place Order ({formatInr(calculateTotal())})
                 </Button>
               </Form>
             </Card>
@@ -152,7 +189,7 @@ export default function CheckoutPage() {
                       <p className="text-muted-foreground text-sm">Qty: {item.quantity}</p>
                     </div>
                     <div className="font-bold text-blue-700">
-                      {convertUsdToInr(item.price * item.quantity)}
+                      {formatInr(item.price * item.quantity)}
                     </div>
                   </div>
                 ))}
@@ -163,7 +200,7 @@ export default function CheckoutPage() {
               <div className="space-y-3 text-lg">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Subtotal</span>
-                  <span className="font-bold">{convertUsdToInr(calculateTotal())}</span>
+                  <span className="font-bold">{formatInr(calculateTotal())}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Shipping</span>
@@ -172,7 +209,7 @@ export default function CheckoutPage() {
                 <Divider className="my-4 border-border" />
                 <div className="flex justify-between text-2xl items-center">
                   <span className="font-black">Total to pay</span>
-                  <span className="font-black text-blue-700">{convertUsdToInr(calculateTotal())}</span>
+                  <span className="font-black text-blue-700">{formatInr(calculateTotal())}</span>
                 </div>
               </div>
             </Card>

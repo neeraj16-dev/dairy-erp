@@ -7,10 +7,17 @@ import { Trash2, Plus, Minus, ArrowRight, ShoppingBag } from "lucide-react";
 import { Navbar } from "@/components/ecommerce/Navbar";
 import { Footer } from "@/components/ecommerce/Footer";
 import { getCart, removeFromCart, updateQuantity, CartItem } from "@/lib/ecommerce/cart";
-import { convertUsdToInr } from "@/lib/utils";
 import { getUser } from "@/lib/auth";
 
 const { Title, Text } = Typography;
+
+const formatInr = (price: number) => {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 2,
+  }).format(price);
+};
 
 export default function CartPage() {
   const router = useRouter();
@@ -86,7 +93,7 @@ export default function CartPage() {
                           <h3 className="text-xl font-bold hover:text-primary cursor-pointer transition-colors" onClick={() => router.push(`/product/${item.id}`)}>
                             {item.name}
                           </h3>
-                          <span className="text-lg font-bold text-blue-700">{convertUsdToInr(item.price)}</span>
+                          <span className="text-lg font-bold text-blue-700">{formatInr(item.price)}</span>
                         </div>
 
                         <div className="flex items-center gap-4">
@@ -128,7 +135,7 @@ export default function CartPage() {
                 <div className="space-y-4 text-lg">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Subtotal ({cartItems.length} items)</span>
-                    <span className="font-bold">{convertUsdToInr(calculateTotal())}</span>
+                    <span className="font-bold">{formatInr(calculateTotal())}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Shipping</span>
@@ -137,7 +144,7 @@ export default function CartPage() {
                   <Divider className="my-4" />
                   <div className="flex justify-between text-2xl">
                     <span className="font-black">Total</span>
-                    <span className="font-black text-blue-700">{convertUsdToInr(calculateTotal())}</span>
+                    <span className="font-black text-blue-700">{formatInr(calculateTotal())}</span>
                   </div>
                 </div>
 
