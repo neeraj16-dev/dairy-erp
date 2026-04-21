@@ -6,6 +6,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/employees")
 @RequiredArgsConstructor
@@ -46,5 +48,10 @@ public class EmployeeController {
     @GetMapping("/{id}")
     public EmployeeResponse getEmployee(@PathVariable Long id) {
         return employeeService.getEmployeeById(id);
+    }
+
+    @GetMapping("/role/delivery")
+    public List<EmployeeResponse> getDeliveryBoys() {
+        return employeeService.getDeliveryBoys();
     }
 }

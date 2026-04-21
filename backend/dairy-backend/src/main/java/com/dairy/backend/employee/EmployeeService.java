@@ -11,6 +11,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import com.dairy.backend.employee.EmployeeRole;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -41,7 +44,7 @@ public class EmployeeService {
                 .name(request.getName())
                 .phone(request.getPhone())
                 .address(request.getAddress())
-                .role(request.getRole())
+                .role(parseRole(request.getRole()))
                 .joinDate(request.getJoinDate())
                 .salary(request.getSalary())
                 .status(request.getStatus() != null ? request.getStatus() : EmployeeStatus.ACTIVE)
@@ -99,7 +102,7 @@ public class EmployeeService {
         existing.setName(request.getName());
         existing.setPhone(request.getPhone());
         existing.setAddress(request.getAddress());
-        existing.setRole(request.getRole());
+        existing.setRole(parseRole(request.getRole())                   );
         existing.setJoinDate(request.getJoinDate());
         existing.setSalary(request.getSalary());
         existing.setStatus(request.getStatus());
@@ -149,5 +152,30 @@ public class EmployeeService {
         }
 
         return EmployeeMapper.toResponse(employee);
+    }
+
+    private EmployeeRole parseRole(String role) {
+
+        if (role == null || role.isBlank()) {
+            throw new BadRequestException("Role is required");
+        }
+
+        try {
+            return EmployeeRole.valueOf(role.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException("Invalid role: " + role);
+        }
+    }
+
+    public List<EmployeeResponse> getDeliveryBoys() {
+
+        User user = getCurrentUser();
+
+        List<Employee> deliveryBoys =
+                employeeRepository.findByUserIdAndRoleAndStatus(user.getId(), EmployeeRole.DELIVERY, EmployeeStatus.ACTIVE);
+
+        return deliveryBoys.stream()
+                .map(EmployeeMapper::toResponse)
+                .toList();
     }
 }

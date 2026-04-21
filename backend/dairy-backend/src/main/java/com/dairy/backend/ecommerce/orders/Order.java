@@ -2,6 +2,7 @@ package com.dairy.backend.ecommerce.orders;
 
 import com.dairy.backend.auth.User;
 import com.dairy.backend.customer.Customer;
+import com.dairy.backend.employee.Employee;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -38,4 +39,7 @@ public class Order {
 
     @Enumerated(EnumType.STRING)
     private OrderStatus status;
+
+    @ManyToOne
+    private Employee deliveryBoy;   // 🔥 ADD THIS
 }

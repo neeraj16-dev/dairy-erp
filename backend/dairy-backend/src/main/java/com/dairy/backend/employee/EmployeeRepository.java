@@ -6,6 +6,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+
 @Repository
 public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
@@ -25,4 +27,6 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
     @Query("SELECT MAX(e.employeeCode) FROM Employee e WHERE e.user.id = :userId")
     String findMaxEmployeeCode(Long userId);
+
+    List<Employee> findByUserIdAndRoleAndStatus(Long userId, EmployeeRole role, EmployeeStatus status);
 }

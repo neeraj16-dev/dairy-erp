@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Row, Col, Card, Button, Badge as AntBadge, message } from "antd";
 import { Navbar } from "@/components/ecommerce/Navbar";
 import { Footer } from "@/components/ecommerce/Footer";
-import { addToCart } from "@/lib/ecommerce/cart";
+import { addToCart, getCart, updateQuantity } from "@/lib/ecommerce/cart";
 import { ShoppingCart, ArrowLeft, Star } from "lucide-react";
 import { getUser } from "@/lib/auth";
 
@@ -40,6 +40,11 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
           const p = data.find((item: any) => item.id.toString() === unwrappedParams.id);
           if (p) {
             setProduct(p);
+            const cart = getCart();
+            const existingItem = cart.find((item: any) => item.id === p.id);
+            if (existingItem) {
+              setQuantity(existingItem.quantity);
+            }
           } else {
             router.push("/products");
           }
@@ -66,8 +71,14 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
       return;
     }
     if (product) {
-      addToCart({ ...product, image: product.imageUrl }, quantity);
-      message.success(`${quantity} ${product.name}(s) added to cart!`);
+      const cart = getCart();
+      const existing = cart.find(item => item.id === product.id);
+      if (existing) {
+        updateQuantity(product.id, quantity);
+      } else {
+        addToCart({ ...product, image: product.imageUrl }, quantity);
+      }
+      message.success(`Cart updated to ${quantity} ${product.name}(s)!`);
     }
   };
 
@@ -78,7 +89,13 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
       return;
     }
     if (product) {
-      addToCart({ ...product, image: product.imageUrl }, quantity);
+      const cart = getCart();
+      const existing = cart.find(item => item.id === product.id);
+      if (existing) {
+        updateQuantity(product.id, quantity);
+      } else {
+        addToCart({ ...product, image: product.imageUrl }, quantity);
+      }
       router.push("/checkout");
     }
   };

@@ -148,7 +148,7 @@ export default function CustomerProfilePage() {
                           size="large"
                         >
                           <Select.Option value="ORDERED">Ordered</Select.Option>
-                          <Select.Option value="IN TRANSIT">In Transit</Select.Option>
+                          <Select.Option value="IN_TRANSIT">Out For Delivery</Select.Option>
                           <Select.Option value="DELIVERED">Delivered</Select.Option>
                         </Select>
                       </div>

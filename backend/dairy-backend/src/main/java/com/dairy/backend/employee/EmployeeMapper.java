@@ -11,7 +11,7 @@ public class EmployeeMapper {
                 .name(e.getName())
                 .phone(e.getPhone())
                 .address(e.getAddress())
-                .role(e.getRole())
+                .role(e.getRole() != null ? e.getRole().name() : null)
                 .joinDate(e.getJoinDate())
                 .salary(e.getSalary())
                 .status(e.getStatus())

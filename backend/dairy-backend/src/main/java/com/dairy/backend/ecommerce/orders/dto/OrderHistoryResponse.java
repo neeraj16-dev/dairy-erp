@@ -16,9 +16,14 @@ public class OrderHistoryResponse {
     private LocalDate orderDate;
     private double totalAmount;
 
-    private boolean delivered;   // keep
-    private String status;       // 🔥 ADD
-    private LocalDate deliveredDate; // 🔥 ADD
+    private boolean delivered;
+    private String status;
+    private LocalDate deliveredDate;
+
+    // 🔥 ADD THESE
+    private String customerName;
+    private String phone;
+    private String address;
 
     private List<OrderItemResponse> items;
 }
