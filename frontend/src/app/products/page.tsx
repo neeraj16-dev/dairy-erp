@@ -143,22 +143,7 @@ export default function ProductsPage() {
                       <ShoppingCart className="h-5 w-5 mr-2"/>
                       {product.inStock && product.available > 0 ? "Add to Cart" : "Out of Stock"}
                     </Button>
-                    <Button 
-                      className="flex-grow sm:flex-grow-0 rounded-xl font-bold h-12 px-8 text-md shadow-lg shadow-primary/20"
-                      disabled={!product.inStock || product.available === 0}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (!getUser()) {
-                          message.warning("Please login to buy");
-                          router.push('/login');
-                          return;
-                        }
-                        addToCart({ ...product, image: product.imageUrl }, 1);
-                        router.push('/checkout');
-                      }}
-                    >
-                      Buy Now
-                    </Button>
+
                   </div>
                 </div>
               </div>

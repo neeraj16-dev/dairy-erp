@@ -24,8 +24,6 @@ public class Employee {
     private String phone;
     private String address;
 
-    private String role; // ADMIN, STAFF, DELIVERY, ACCOUNTANT
-
     private LocalDate joinDate;
 
     private Double salary;
@@ -35,4 +33,7 @@ public class Employee {
 
     @ManyToOne
     private User user;
+
+    @Enumerated(EnumType.STRING)
+    private EmployeeRole role;
 }

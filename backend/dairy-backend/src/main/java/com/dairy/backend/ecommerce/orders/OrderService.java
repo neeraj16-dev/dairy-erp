@@ -4,10 +4,10 @@ import com.dairy.backend.auth.User;
 import com.dairy.backend.auth.UserRepository;
 import com.dairy.backend.customer.Customer;
 import com.dairy.backend.customer.CustomerRepository;
-import com.dairy.backend.ecommerce.orders.dto.OrderHistoryResponse;
-import com.dairy.backend.ecommerce.orders.dto.OrderItemRequest;
-import com.dairy.backend.ecommerce.orders.dto.OrderItemResponse;
-import com.dairy.backend.ecommerce.orders.dto.OrderRequest;
+import com.dairy.backend.ecommerce.orders.dto.*;
+import com.dairy.backend.employee.Employee;
+import com.dairy.backend.employee.EmployeeRepository;
+import com.dairy.backend.employee.EmployeeRole;
 import com.dairy.backend.exception.BadRequestException;
 import com.dairy.backend.product.packaged.inventory.PackagedInventory;
 import com.dairy.backend.product.packaged.inventory.PackagedInventoryRepository;
@@ -16,6 +16,9 @@ import com.dairy.backend.product.packaged.inventory.dto.PackagedInventoryTransac
 import com.dairy.backend.product.packaged.type.PackagedProductType;
 import com.dairy.backend.product.packaged.type.PackagedProductTypeRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +35,18 @@ public class OrderService {
     private final CustomerRepository customerRepository;
     private final PackagedProductTypeRepository packagedRepository;
     private final PackagedInventoryService inventoryService;
+    private final UserRepository userRepository;
+    private final EmployeeRepository employeeRepository;
+
+    private User getCurrentUser() {
+        String username = SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getName();
+
+        return userRepository.findByUsername(username)
+                .orElseThrow(() -> new BadRequestException("User not found"));
+    }
 
     @Transactional
     public void placeOrder(OrderRequest request) {
@@ -81,11 +96,7 @@ public class OrderService {
                 throw new BadRequestException("Not enough stock for " + product.getName());
             }
 
-            // 🔥 FIFO STOCK DEDUCTION
-            inventoryService.removeStockForSalePublic(
-                    product.getId(),
-                    itemReq.getQuantity()
-            );
+
 
             // 🔥 SAVE ORDER ITEM
             OrderItem item = OrderItem.builder()
@@ -138,11 +149,163 @@ public class OrderService {
                     order.getOrderDate(),
                     order.getTotalAmount(),
                     order.isDelivered(),
-                    order.getStatus().name(),          // make sure this exists
+                    order.getStatus().name(),
                     order.getDeliveredDate(),
+
+                    // 🔥 NEW FIELDS
+                    order.getFullName(),
+                    order.getPhone(),
+                    order.getAddress(),
+
                     itemResponses
             );
 
         }).toList();
+    }
+
+    public Page<OrderHistoryResponse> getAllOrders(
+            Integer year,
+            Integer month,
+            OrderStatus status,
+            String search,
+            int page,
+            int size
+    ) {
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        Page<Order> ordersPage = orderRepository.findAllFiltered(
+                year,
+                month,
+                status,
+                search == null ? "" : search,
+                pageable
+        );
+
+        return ordersPage.map(order -> {
+
+            List<OrderItem> items = itemRepository.findByOrderId(order.getId());
+
+            List<OrderItemResponse> itemResponses = items.stream()
+                    .map(i -> new OrderItemResponse(
+                            i.getProduct().getName(),
+                            i.getQuantity(),
+                            i.getPrice()
+                    ))
+                    .toList();
+
+            return new OrderHistoryResponse(
+                    order.getId(),
+                    order.getOrderDate(),
+                    order.getTotalAmount(),
+                    order.isDelivered(),
+                    order.getStatus().name(),
+                    order.getDeliveredDate(),
+                    order.getFullName(),
+                    order.getPhone(),
+                    order.getAddress(),
+                    itemResponses
+            );
+        });
+    }
+
+    @Transactional
+    public void updateStatus(Long orderId, UpdateOrderStatusRequest request) {
+
+        User user = getCurrentUser();
+
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new BadRequestException("Order not found"));
+
+        OrderStatus currentStatus = order.getStatus();
+        OrderStatus newStatus = request.getStatus();
+
+        // ❌ Cannot change delivered
+        if (currentStatus == OrderStatus.DELIVERED) {
+            throw new BadRequestException("Order already delivered");
+        }
+
+        // ❌ Prevent going backwards
+        if (currentStatus == OrderStatus.IN_TRANSIT && newStatus == OrderStatus.ORDERED) {
+            throw new BadRequestException("Cannot move back to ORDERED");
+        }
+
+        // =====================================================
+        // 🔥 IN_TRANSIT LOGIC (ASSIGN DELIVERY BOY)
+        // =====================================================
+        if (newStatus == OrderStatus.IN_TRANSIT) {
+
+            if (currentStatus != OrderStatus.ORDERED) {
+                throw new BadRequestException("Only ORDERED can go to IN_TRANSIT");
+            }
+
+            if (request.getDeliveryBoyId() == null) {
+                throw new BadRequestException("Delivery boy must be assigned");
+            }
+
+            Employee deliveryBoy = employeeRepository.findById(request.getDeliveryBoyId())
+                    .orElseThrow(() -> new BadRequestException("Delivery boy not found"));
+
+            // 🔒 optional safety (recommended)
+            if (deliveryBoy.getRole() != EmployeeRole.DELIVERY) {
+                throw new BadRequestException("Employee is not a delivery boy");
+            }
+
+            // 🔥 assign delivery boy
+            order.setDeliveryBoy(deliveryBoy);
+
+            // 🔥 STOCK DEDUCTION HERE
+            List<OrderItem> items = itemRepository.findByOrderId(orderId);
+
+            for (OrderItem item : items) {
+                inventoryService.removeStockForSalePublic(
+                        item.getProduct().getId(),
+                        item.getQuantity()
+                );
+            }
+        }
+
+        // =====================================================
+        // 🔥 DELIVERED LOGIC
+        // =====================================================
+        if (newStatus == OrderStatus.DELIVERED) {
+
+            if (currentStatus != OrderStatus.IN_TRANSIT) {
+                throw new BadRequestException("Order must be IN_TRANSIT first");
+            }
+
+            order.setDelivered(true);
+            order.setDeliveredDate(LocalDate.now());
+        }
+
+        order.setStatus(newStatus);
+
+        orderRepository.save(order);
+    }
+
+    public OrderSummaryResponse getSummary(Integer year, Integer month) {
+
+        List<Object[]> result = orderRepository.getOrderSummary(year, month);
+
+        Object[] data = (result == null || result.isEmpty())
+                ? new Object[5]
+                : result.get(0);
+
+        double revenue = data[0] == null ? 0 : ((Number) data[0]).doubleValue();
+        long total = data[1] == null ? 0 : ((Number) data[1]).longValue();
+        long ordered = data[2] == null ? 0 : ((Number) data[2]).longValue();
+        long inTransit = data[3] == null ? 0 : ((Number) data[3]).longValue();
+        long delivered = data[4] == null ? 0 : ((Number) data[4]).longValue();
+
+        long productsSold = itemRepository.getTotalProductsSold(year, month);
+
+        return new OrderSummaryResponse(
+                revenue,
+                total,
+                ordered,
+                inTransit,
+                delivered,
+                productsSold
+        );
     }
 }
