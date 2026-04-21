@@ -29,4 +29,16 @@ public interface PackagedInventoryRepository extends JpaRepository<PackagedInven
         AND pi.packagedType.id = :packagedTypeId
     """)
     Integer getAvailableStock(Long userId, Long packagedTypeId);
+
+    @Query("""
+        SELECT COUNT(p)
+        FROM PackagedProductType p
+        WHERE p.user.id = :userId
+        AND (
+            SELECT COALESCE(SUM(i.remainingUnits), 0)
+            FROM PackagedInventory i
+            WHERE i.packagedType.id = p.id
+        ) < 5
+    """)
+    Long countLowStockItems(Long userId);
 }

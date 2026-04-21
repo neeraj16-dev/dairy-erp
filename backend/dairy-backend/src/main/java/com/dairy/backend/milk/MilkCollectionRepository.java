@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public interface MilkCollectionRepository extends JpaRepository<MilkCollection, Long> {
@@ -35,4 +36,26 @@ public interface MilkCollectionRepository extends JpaRepository<MilkCollection, 
 
     @Query("SELECT COALESCE(SUM(m.quantity),0) FROM MilkCollection m WHERE m.farmer.user.id = :userId AND m.type = :type")
     double sumByUserAndType(Long userId, MilkType type);
+
+    @Query("""
+        SELECT COALESCE(SUM(m.quantity), 0)
+        FROM MilkCollection m
+        WHERE m.farmer.user.id = :userId
+        AND (:year IS NULL OR EXTRACT(YEAR FROM m.date) = :year)
+        AND (:month IS NULL OR EXTRACT(MONTH FROM m.date) = :month)
+    """)
+    Double getMilkCollected(Long userId, Integer year, Integer month);
+
+    @Query("""
+        SELECT FUNCTION('TO_CHAR', m.date, 'Mon'), SUM(m.quantity)
+        FROM MilkCollection m
+        WHERE m.date BETWEEN :startDate AND :endDate
+        GROUP BY FUNCTION('TO_CHAR', m.date, 'Mon'),
+                 FUNCTION('DATE_TRUNC', 'month', m.date)
+        ORDER BY FUNCTION('DATE_TRUNC', 'month', m.date)
+    """)
+    List<Object[]> getMilkTrends(
+            LocalDate startDate,
+            LocalDate endDate
+    );
 }

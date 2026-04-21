@@ -1,39 +1,112 @@
+"use client";
+
+import { useState, useEffect } from 'react';
 import { SummaryCard } from '@/components/app/summary-card';
 import { MilkCollectionChart } from '@/components/app/milk-collection-chart';
 import { ProductDistributionChart } from '@/components/app/product-distribution-chart';
-import { RecentEntriesTable } from '@/components/app/recent-entries-table';
+import { RecentOrdersTable } from '@/components/app/recent-orders-table';
 import { StockSummaryTable } from '@/components/app/stock-summary-table';
-import { DollarSign, Droplets, Package, ShoppingCart } from 'lucide-react';
+import { IndianRupee, Droplets, Package, ShoppingCart } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export default function DashboardPage() {
+  const currentDate = new Date();
+  const [year, setYear] = useState<string>(currentDate.getFullYear().toString());
+  const [month, setMonth] = useState<string>((currentDate.getMonth() + 1).toString());
+
+  const [summary, setSummary] = useState({
+    totalRevenue: 0,
+    milkCollected: 0,
+    productsSold: 0,
+    lowStockItems: 0
+  });
+
+  useEffect(() => {
+    const fetchSummary = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        const res = await fetch(`http://localhost:8080/api/dashboard/summary?year=${year}&month=${month}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setSummary({
+            totalRevenue: data.totalRevenue || 0,
+            milkCollected: data.milkCollected || 0,
+            productsSold: data.productsSold || 0,
+            lowStockItems: data.lowStockItems || 0
+          });
+        }
+      } catch (error) {
+        console.error('Failed to fetch summary:', error);
+      }
+    };
+    fetchSummary();
+  }, [year, month]);
+
   return (
     <div className="space-y-6">
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <SummaryCard
-          title="Total Revenue"
-          value="$45,231.89"
-          change="+20.1% from last month"
-          icon={DollarSign}
-        />
-        <SummaryCard
-          title="Milk Collected"
-          value="12,500 L"
-          change="+15% from last month"
-          icon={Droplets}
-        />
-        <SummaryCard
-          title="Products Sold"
-          value="8,345"
-          change="+5.2% from last month"
-          icon={ShoppingCart}
-        />
-        <SummaryCard
-          title="Low Stock Items"
-          value="12"
-          change="3 items restocked"
-          icon={Package}
-        />
-      </div>
+      <Card className="border shadow-sm bg-slate-50/10">
+        <CardHeader className="pb-4">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <CardTitle className="text-xl">Dashboard Summary</CardTitle>
+            <div className="flex items-center gap-3">
+              <Select value={year} onValueChange={setYear}>
+                <SelectTrigger className="w-[110px] bg-white">
+                  <SelectValue placeholder="Year" />
+                </SelectTrigger>
+                <SelectContent>
+                  {["2024", "2025", "2026", "2027"].map((y) => (
+                    <SelectItem key={y} value={y}>{y}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select value={month} onValueChange={setMonth}>
+                <SelectTrigger className="w-[140px] bg-white">
+                  <SelectValue placeholder="Month" />
+                </SelectTrigger>
+                <SelectContent className="max-h-[300px]">
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                    <SelectItem key={m} value={m.toString()}>
+                      {new Date(0, m - 1).toLocaleString('default', { month: 'long' })}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+            <SummaryCard
+              title="Total Revenue"
+              value={`₹${summary.totalRevenue.toFixed(2)}`}
+              change="This Month"
+              icon={IndianRupee}
+            />
+            <SummaryCard
+              title="Milk Collected"
+              value={`${summary.milkCollected} L`}
+              change="This Month"
+              icon={Droplets}
+            />
+            <SummaryCard
+              title="Products Sold"
+              value={summary.productsSold.toString()}
+              change="This Month"
+              icon={ShoppingCart}
+            />
+            <SummaryCard
+              title="Low Stock Items"
+              value={summary.lowStockItems.toString()}
+              change="Needs Attention"
+              icon={Package}
+            />
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         <div className="lg:col-span-3">
@@ -46,7 +119,7 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div>
-          <RecentEntriesTable />
+          <RecentOrdersTable />
         </div>
         <div>
           <StockSummaryTable />

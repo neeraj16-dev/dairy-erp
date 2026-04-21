@@ -2,6 +2,7 @@ package com.dairy.backend.product.packaged.inventory;
 
 import com.dairy.backend.auth.User;
 import com.dairy.backend.auth.UserRepository;
+import com.dairy.backend.dashboard.dto.StockSummaryResponse;
 import com.dairy.backend.exception.BadRequestException;
 import com.dairy.backend.milk.MilkType;
 import com.dairy.backend.product.ProductType;
@@ -415,5 +416,37 @@ public class PackagedInventoryService {
         if (remainingToDeduct > 0) {
             throw new BadRequestException("Not enough stock");
         }
+    }
+
+    public long getLowStockItems() {
+        User user = getCurrentUser();
+        return repository.countLowStockItems(user.getId());
+    }
+
+    public List<StockSummaryResponse> getDashboardStockSummary() {
+
+        List<PackagedInventorySummaryResponse> summary = getSummary();
+
+        return summary.stream()
+                .map(p -> {
+
+                    String status;
+
+                    if (p.getAvailableUnits() == 0) {
+                        status = "OUT_OF_STOCK";
+                    } else if (p.getAvailableUnits() < 10) {
+                        status = "LOW_STOCK";
+                    } else {
+                        status = "IN_STOCK";
+                    }
+
+                    return new StockSummaryResponse(
+                            p.getName(),
+                            p.getAvailableUnits(),
+                            status
+                    );
+
+                })
+                .toList();
     }
 }
