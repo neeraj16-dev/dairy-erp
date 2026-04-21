@@ -5,6 +5,7 @@ import com.dairy.backend.ecommerce.orders.dto.OrderRequest;
 import com.dairy.backend.ecommerce.orders.dto.OrderSummaryResponse;
 import com.dairy.backend.ecommerce.orders.dto.UpdateOrderStatusRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -33,13 +34,15 @@ public class OrderController {
     }
 
     @GetMapping("/admin")
-    public List<OrderHistoryResponse> getAllOrders(
+    public Page<OrderHistoryResponse> getAllOrders(
             @RequestParam(required = false) Integer year,
             @RequestParam(required = false) Integer month,
             @RequestParam(required = false) OrderStatus status,
-            @RequestParam(required = false) String search
+            @RequestParam(required = false) String search,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
     ) {
-        return service.getAllOrders(year, month, status, search);
+        return service.getAllOrders(year, month, status, search, page, size);
     }
 
     @PutMapping("/admin/{orderId}/status")

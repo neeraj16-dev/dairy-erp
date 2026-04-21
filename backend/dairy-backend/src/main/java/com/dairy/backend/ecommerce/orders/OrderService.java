@@ -16,6 +16,9 @@ import com.dairy.backend.product.packaged.inventory.dto.PackagedInventoryTransac
 import com.dairy.backend.product.packaged.type.PackagedProductType;
 import com.dairy.backend.product.packaged.type.PackagedProductTypeRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -160,21 +163,26 @@ public class OrderService {
         }).toList();
     }
 
-    public List<OrderHistoryResponse> getAllOrders(
+    public Page<OrderHistoryResponse> getAllOrders(
             Integer year,
             Integer month,
             OrderStatus status,
-            String search
+            String search,
+            int page,
+            int size
     ) {
 
-        List<Order> orders = orderRepository.findAllFiltered(
+        Pageable pageable = PageRequest.of(page, size);
+
+        Page<Order> ordersPage = orderRepository.findAllFiltered(
                 year,
                 month,
                 status,
-                search == null ? "" : search
+                search == null ? "" : search,
+                pageable
         );
 
-        return orders.stream().map(order -> {
+        return ordersPage.map(order -> {
 
             List<OrderItem> items = itemRepository.findByOrderId(order.getId());
 
@@ -193,16 +201,12 @@ public class OrderService {
                     order.isDelivered(),
                     order.getStatus().name(),
                     order.getDeliveredDate(),
-
-                    // 🔥 NEW FIELDS
                     order.getFullName(),
                     order.getPhone(),
                     order.getAddress(),
-
                     itemResponses
             );
-
-        }).toList();
+        });
     }
 
     @Transactional

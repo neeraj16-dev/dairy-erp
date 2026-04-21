@@ -93,6 +93,10 @@ export default function OnlineOrdersPage() {
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
+  // Pagination State
+  const [page, setPage] = useState(0);
+  const [size, setSize] = useState(10);
+  const [totalPages, setTotalPages] = useState(1);
   // Modal State
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
@@ -122,12 +126,14 @@ export default function OnlineOrdersPage() {
     fetchSummary();
   }, [yearFilter, monthFilter, refreshTrigger]);
 
-  // Fetch Orders (Depends on year, month, status)
+  // Fetch Orders (Depends on year, month, status, page, size)
   useEffect(() => {
     const fetchOrders = async () => {
       try {
         const token = localStorage.getItem("token");
         const url = new URL("http://localhost:8080/api/orders/admin");
+        url.searchParams.append("page", page.toString());
+        url.searchParams.append("size", size.toString());
         url.searchParams.append("year", yearFilter);
         url.searchParams.append("month", monthFilter);
         if (statusFilter !== "ALL") {
@@ -141,16 +147,28 @@ export default function OnlineOrdersPage() {
           const data = await res.json();
           const fetchedOrders = Array.isArray(data) ? data : data.content || data.data || [];
           setOrders(fetchedOrders);
+          if (!Array.isArray(data) && data.totalPages !== undefined) {
+             setTotalPages(data.totalPages);
+          } else {
+             setTotalPages(1);
+          }
         } else {
           setOrders([]);
+          setTotalPages(1);
         }
       } catch (err) {
         console.error("Failed to fetch orders", err);
         setOrders([]);
+        setTotalPages(1);
       }
     };
     fetchOrders();
-  }, [yearFilter, monthFilter, statusFilter, refreshTrigger]);
+  }, [yearFilter, monthFilter, statusFilter, refreshTrigger, page, size]);
+
+  // Reset page when filters change
+  useEffect(() => {
+    setPage(0);
+  }, [yearFilter, monthFilter, statusFilter]);
 
   const handleOpenDetails = (order: Order) => {
     setSelectedOrder(order);
@@ -433,6 +451,33 @@ export default function OnlineOrdersPage() {
               )}
             </TableBody>
           </Table>
+        </div>
+        
+        {/* Pagination Controls */}
+        <div className="flex items-center justify-between px-6 py-4 border-t bg-slate-50/50">
+          <div className="text-sm text-muted-foreground">
+            Showing page <span className="font-medium text-foreground">{page + 1}</span> of <span className="font-medium text-foreground">{Math.max(totalPages, 1)}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+             <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                disabled={page === 0}
+                className="h-8 shadow-sm"
+              >
+                Previous
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                disabled={page >= totalPages - 1}
+                className="h-8 shadow-sm"
+              >
+                Next
+              </Button>
+          </div>
         </div>
       </Card>
 
