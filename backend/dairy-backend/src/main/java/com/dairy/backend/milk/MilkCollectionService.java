@@ -2,6 +2,7 @@ package com.dairy.backend.milk;
 
 import com.dairy.backend.auth.User;
 import com.dairy.backend.auth.UserRepository;
+import com.dairy.backend.dashboard.dto.MilkTrendResponse;
 import com.dairy.backend.farmer.Farmer;
 import com.dairy.backend.farmer.FarmerRepository;
 import com.dairy.backend.farmer.FarmerStatus;
@@ -14,6 +15,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -149,5 +151,25 @@ public class MilkCollectionService {
         }
 
         repository.delete(entry);
+    }
+
+    public double getMilkCollected(Integer year, Integer month) {
+        User user = getCurrentUser();
+        return repository.getMilkCollected(user.getId(), year, month);
+    }
+
+    public List<MilkTrendResponse> getMilkTrends() {
+
+        LocalDate endDate = LocalDate.now().withDayOfMonth(1);
+        LocalDate startDate = endDate.minusMonths(5);
+
+        List<Object[]> data = repository.getMilkTrends(startDate, endDate.plusMonths(1));
+
+        return data.stream()
+                .map(row -> new MilkTrendResponse(
+                        (String) row[0],
+                        row[1] == null ? 0 : ((Number) row[1]).doubleValue()
+                ))
+                .toList();
     }
 }

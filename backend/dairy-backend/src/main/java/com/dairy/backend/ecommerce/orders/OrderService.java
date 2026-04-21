@@ -4,6 +4,8 @@ import com.dairy.backend.auth.User;
 import com.dairy.backend.auth.UserRepository;
 import com.dairy.backend.customer.Customer;
 import com.dairy.backend.customer.CustomerRepository;
+import com.dairy.backend.dashboard.dto.ProductDistributionResponse;
+import com.dairy.backend.dashboard.dto.RecentOrderResponse;
 import com.dairy.backend.ecommerce.orders.dto.*;
 import com.dairy.backend.employee.Employee;
 import com.dairy.backend.employee.EmployeeRepository;
@@ -307,5 +309,43 @@ public class OrderService {
                 delivered,
                 productsSold
         );
+    }
+
+    public double getTotalRevenue(Integer year, Integer month) {
+        return orderRepository.getTotalRevenue(year, month);
+    }
+
+    public long getProductsSold(Integer year, Integer month) {
+        return itemRepository.getProductsSold(year, month);
+    }
+
+    public List<ProductDistributionResponse> getProductDistribution() {
+
+        int year = LocalDate.now().getYear();
+        int month = LocalDate.now().getMonthValue();
+
+        List<Object[]> data = itemRepository.getProductDistribution(year, month);
+
+        return data.stream()
+                .map(row -> new ProductDistributionResponse(
+                        (String) row[0],
+                        row[1] == null ? 0 : ((Number) row[1]).longValue()
+                ))
+                .toList();
+    }
+
+    public List<RecentOrderResponse> getRecentOrders() {
+
+        List<Order> orders = orderRepository.findTop5ByOrderByOrderDateDesc();
+
+        return orders.stream()
+                .map(o -> new RecentOrderResponse(
+                        o.getId(),
+                        o.getFullName(),
+                        o.getTotalAmount(),
+                        o.getStatus().name(),
+                        o.getOrderDate()
+                ))
+                .toList();
     }
 }

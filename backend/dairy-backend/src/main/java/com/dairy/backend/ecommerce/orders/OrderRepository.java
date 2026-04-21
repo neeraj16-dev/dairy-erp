@@ -57,4 +57,15 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
         AND (:month IS NULL OR MONTH(o.orderDate) = :month)
     """)
     List<Object[]> getOrderSummary(Integer year, Integer month);
+
+    @Query("""
+        SELECT COALESCE(SUM(o.totalAmount), 0)
+        FROM Order o
+        WHERE o.status = 'DELIVERED'
+        AND (:year IS NULL OR EXTRACT(YEAR FROM o.orderDate) = :year)
+        AND (:month IS NULL OR EXTRACT(MONTH FROM o.orderDate) = :month)
+    """)
+    Double getTotalRevenue(Integer year, Integer month);
+
+    List<Order> findTop5ByOrderByOrderDateDesc();
 }

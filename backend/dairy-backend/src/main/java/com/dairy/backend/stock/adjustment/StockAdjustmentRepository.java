@@ -29,4 +29,14 @@ public interface StockAdjustmentRepository extends JpaRepository<StockAdjustment
 
     @Query("SELECT COALESCE(SUM(s.quantity),0) FROM StockAdjustment s WHERE s.user.id = :userId AND s.type = :type")
     double sumByUserAndType(Long userId, MilkType type);
+
+    @Query("""
+        SELECT COALESCE(SUM(i.quantity), 0)
+        FROM OrderItem i
+        JOIN i.order o
+        WHERE o.status = 'DELIVERED'
+        AND (:year IS NULL OR EXTRACT(YEAR FROM o.orderDate) = :year)
+        AND (:month IS NULL OR EXTRACT(MONTH FROM o.orderDate) = :month)
+    """)
+    Long getProductsSold(Integer year, Integer month);
 }
