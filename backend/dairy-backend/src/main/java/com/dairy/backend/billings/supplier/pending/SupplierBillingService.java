@@ -28,7 +28,6 @@ public class SupplierBillingService {
                 .orElseThrow(() -> new BadRequestException("User not found"));
     }
 
-    // 🔥 GET PENDING PAYMENTS (UNPAID MILK ENTRIES)
     public Page<SupplierBillingResponse> getPendingEntries(
             int page,
             int size,
@@ -42,7 +41,6 @@ public class SupplierBillingService {
 
         Pageable pageable = PageRequest.of(page, size, Sort.by("date").descending());
 
-        // ✅ Convert to date range
         LocalDate startDate = LocalDate.of(year, month, 1);
         LocalDate endDate = startDate.withDayOfMonth(startDate.lengthOfMonth());
 

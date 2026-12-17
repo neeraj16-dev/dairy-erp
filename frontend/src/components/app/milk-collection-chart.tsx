@@ -1,5 +1,6 @@
 "use client"
 
+import { API_BASE_URL } from "@/lib/api";
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -23,7 +24,7 @@ export function MilkCollectionChart() {
     const fetchTrends = async () => {
       try {
         const token = localStorage.getItem("token");
-        const res = await fetch("http://localhost:8080/api/dashboard/milk-trends", {
+        const res = await fetch(`${API_BASE_URL}/api/dashboard/milk-trends`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (res.ok) {

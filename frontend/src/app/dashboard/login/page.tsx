@@ -1,5 +1,6 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,7 +20,7 @@ export default function LoginPage() {
     setErrorMessage("");
 
     try {
-      const response = await fetch("http://localhost:8080/api/auth/login", {
+      const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -63,8 +64,8 @@ export default function LoginPage() {
         {/* Left Section - Form (45%) */}
         <div className={styles.leftPanel}>
           <div className={styles.brandContainer}>
-            <div className={styles.logoMark}>F</div>
-            <span className={styles.brandText}>Fingger</span>
+            <div className={styles.logoMark}>D</div>
+            <span className={styles.brandText}>Dairy ERP</span>
           </div>
 
           <div className={styles.formContent}>

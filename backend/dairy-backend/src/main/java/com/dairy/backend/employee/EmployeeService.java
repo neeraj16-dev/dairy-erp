@@ -32,7 +32,6 @@ public class EmployeeService {
                 .orElseThrow(() -> new BadRequestException("User not found"));
     }
 
-    // 🔸 ADD EMPLOYEE
     public EmployeeResponse addEmployee(EmployeeRequest request) {
         User user = getCurrentUser();
 
@@ -55,18 +54,15 @@ public class EmployeeService {
         return EmployeeMapper.toResponse(employeeRepository.save(employee));
     }
 
-    // 🔸 GET EMPLOYEES
     public Page<EmployeeResponse> getMyEmployees(String search, int page, int size) {
 
         User user = getCurrentUser();
 
-        // 🔒 Safety (avoid negative values)
         int safePage = Math.max(page, 0);
-        int safeSize = Math.min(Math.max(size, 1), 50); // limit max size to 50
+        int safeSize = Math.min(Math.max(size, 1), 50);
 
         Pageable pageable = PageRequest.of(safePage, safeSize);
 
-        // 🔍 Clean search input
         String searchText = (search == null) ? "" : search.trim();
 
         Page<Employee> employeesPage;
@@ -84,7 +80,6 @@ public class EmployeeService {
         return employeesPage.map(EmployeeMapper::toResponse);
     }
 
-    // 🔸 UPDATE EMPLOYEE
     public EmployeeResponse updateEmployee(Long id, EmployeeRequest request) {
         User user = getCurrentUser();
 
@@ -129,7 +124,6 @@ public class EmployeeService {
         return EmployeeMapper.toResponse(employeeRepository.save(employee));
     }
 
-    // 🔥 CODE GENERATOR
     private String generateEmployeeCode(User user) {
         String maxCode = employeeRepository.findMaxEmployeeCode(user.getId());
 

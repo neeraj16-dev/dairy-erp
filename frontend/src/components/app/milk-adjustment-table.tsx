@@ -1,5 +1,6 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
 import React, { useState, useEffect } from "react";
 import { MoreHorizontal, Pencil, Trash2, Search, Settings2, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -58,7 +59,7 @@ export function MilkAdjustmentTable({ onAdjustmentChange }: { onAdjustmentChange
       const monthParam = selectedMonth === "all" ? (new Date().getMonth() + 1).toString() : selectedMonth;
       
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:8080/api/stock-adjustments?year=${yearParam}&month=${monthParam}&page=${page}&size=10`, {
+      const res = await fetch(`${API_BASE_URL}/api/stock-adjustments?year=${yearParam}&month=${monthParam}&page=${page}&size=10`, {
         headers: {
           Authorization: `Bearer ${token}`
         }
@@ -106,7 +107,7 @@ export function MilkAdjustmentTable({ onAdjustmentChange }: { onAdjustmentChange
     if (selectedEntry) {
       try {
         const token = localStorage.getItem('token');
-        const res = await fetch(`http://localhost:8080/api/stock-adjustments/${selectedEntry.id}`, {
+        const res = await fetch(`${API_BASE_URL}/api/stock-adjustments/${selectedEntry.id}`, {
           method: 'DELETE',
           headers: {
             Authorization: `Bearer ${token}`
@@ -138,7 +139,7 @@ export function MilkAdjustmentTable({ onAdjustmentChange }: { onAdjustmentChange
       const token = localStorage.getItem('token');
       if (selectedEntry) {
         // Edit
-        const res = await fetch(`http://localhost:8080/api/stock-adjustments/${selectedEntry.id}`, {
+        const res = await fetch(`${API_BASE_URL}/api/stock-adjustments/${selectedEntry.id}`, {
           method: 'PUT',
           headers: { 
             'Content-Type': 'application/json',
@@ -157,7 +158,7 @@ export function MilkAdjustmentTable({ onAdjustmentChange }: { onAdjustmentChange
         }
       } else {
         // Add
-        const res = await fetch(`http://localhost:8080/api/stock-adjustments`, {
+        const res = await fetch(`${API_BASE_URL}/api/stock-adjustments`, {
           method: 'POST',
           headers: { 
              'Content-Type': 'application/json',

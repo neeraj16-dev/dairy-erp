@@ -20,7 +20,6 @@ public class OrderHistoryResponse {
     private String status;
     private LocalDate deliveredDate;
 
-    // 🔥 ADD THESE
     private String customerName;
     private String phone;
     private String address;

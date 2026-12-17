@@ -84,13 +84,8 @@ const navItems: Record<string, NavItem[]> = {
     },
     { href: "/employees", label: "Employees", icon: Briefcase },
   ],
-  reports: [
-    { href: "/reports", label: "Reports", icon: FileText },
-    { href: "/statistics", label: "Statistics", icon: AreaChart },
-  ],
   system: [
     { href: "/settings", label: "Settings", icon: Settings },
-    { href: "/help", label: "Help & Support", icon: HelpCircle },
   ],
 };
 
@@ -206,11 +201,6 @@ export default function DashboardLayout({
             <div>
               <p className="mb-2 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Management</p>
               {renderNavSection(navItems.management)}
-            </div>
-            <Separator/>
-            <div>
-              <p className="mb-2 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Reports</p>
-              {renderNavSection(navItems.reports)}
             </div>
           </div>
 

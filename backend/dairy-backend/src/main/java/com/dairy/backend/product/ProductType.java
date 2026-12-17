@@ -17,10 +17,10 @@ public class ProductType {
     private Long id;
 
     @Column(nullable = false)
-    private String name; // Milk 1L, Paneer, Ghee
+    private String name;
 
     @Column(nullable = false)
-    private String unit; // L, g, packet
+    private String unit;
 
     @Enumerated(EnumType.STRING)
     private StockSource stockSource;

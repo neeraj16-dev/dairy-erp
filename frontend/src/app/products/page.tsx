@@ -1,5 +1,6 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Navbar } from '@/components/ecommerce/Navbar';
@@ -37,7 +38,7 @@ export default function ProductsPage() {
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        const res = await fetch('http://localhost:8080/api/ecommerce/products');
+        const res = await fetch(`${API_BASE_URL}/api/ecommerce/products`);
         if (res.ok) {
           const data = await res.json();
           setProducts(data);

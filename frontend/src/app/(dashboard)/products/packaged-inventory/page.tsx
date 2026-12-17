@@ -1,5 +1,6 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
 import React, { useState } from "react";
 import { Plus, Minus, Search, Image as ImageIcon, Edit } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -64,7 +65,7 @@ export default function PackagedInventoryPage() {
     const fetchInventory = async () => {
         try {
             const token = localStorage.getItem("token");
-            const res = await fetch("http://localhost:8080/api/packaged/inventory/summary", {
+            const res = await fetch(`${API_BASE_URL}/api/packaged/inventory/summary`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (res.ok) {
@@ -79,7 +80,7 @@ export default function PackagedInventoryPage() {
     const fetchTransactions = async () => {
         try {
             const token = localStorage.getItem("token");
-            let url = `http://localhost:8080/api/packaged/inventory/transactions?page=${page}&size=10&year=${historyYear}&month=${historyMonth}`;
+            let url = `${API_BASE_URL}/api/packaged/inventory/transactions?page=${page}&size=10&year=${historyYear}&month=${historyMonth}`;
             
             if (historyType !== "ALL") {
                 url += `&type=${historyType}`;
@@ -144,8 +145,8 @@ export default function PackagedInventoryPage() {
         try {
             const token = localStorage.getItem("token");
             const url = adjustType === "add" 
-                ? "http://localhost:8080/api/packaged/inventory/add" 
-                : "http://localhost:8080/api/packaged/inventory/remove";
+                ? `${API_BASE_URL}/api/packaged/inventory/add` 
+                : `${API_BASE_URL}/api/packaged/inventory/remove`;
 
             const payload: any = {
                 packagedTypeId: selectedItem.id,

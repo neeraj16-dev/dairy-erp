@@ -19,7 +19,6 @@ public class PackagedProductType {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // 🔗 Bulk product (Paneer, Ghee)
     @ManyToOne
     @JoinColumn(name = "product_id", nullable = false)
     private ProductType product;
@@ -27,7 +26,6 @@ public class PackagedProductType {
     @Column(nullable = false)
     private String name;
 
-    // grams or litres
     @Column(nullable = false)
     private double unitSize;
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
 import React, { useState } from "react";
 import { Plus, Pencil, Trash2, Image as ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -63,7 +64,7 @@ export default function PackagedTypePage() {
     const fetchData = async () => {
         try {
             const token = localStorage.getItem("token");
-            const res = await fetch("http://localhost:8080/api/packaged/type", {
+            const res = await fetch(`${API_BASE_URL}/api/packaged/type`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (res.ok) {
@@ -81,7 +82,7 @@ export default function PackagedTypePage() {
     const fetchProductTypes = async () => {
         try {
             const token = localStorage.getItem("token");
-            const res = await fetch("http://localhost:8080/api/product-types", {
+            const res = await fetch(`${API_BASE_URL}/api/product-types`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (res.ok) {
@@ -96,7 +97,7 @@ export default function PackagedTypePage() {
     const fetchMilkTypesList = async () => {
         try {
             const token = localStorage.getItem("token");
-            const res = await fetch("http://localhost:8080/api/milk-types", {
+            const res = await fetch(`${API_BASE_URL}/api/milk-types`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (res.ok) {
@@ -183,8 +184,8 @@ export default function PackagedTypePage() {
         try {
             const token = localStorage.getItem("token");
             const url = selectedItem 
-                ? `http://localhost:8080/api/packaged/type/${selectedItem.id}` 
-                : "http://localhost:8080/api/packaged/type";
+                ? `${API_BASE_URL}/api/packaged/type/${selectedItem.id}` 
+                : `${API_BASE_URL}/api/packaged/type`;
             
             const res = await fetch(url, {
                 method: selectedItem ? "PUT" : "POST",
@@ -212,7 +213,7 @@ export default function PackagedTypePage() {
         if (!selectedItem) return;
         try {
             const token = localStorage.getItem("token");
-            const res = await fetch(`http://localhost:8080/api/packaged/type/${selectedItem.id}`, {
+            const res = await fetch(`${API_BASE_URL}/api/packaged/type/${selectedItem.id}`, {
                 method: "DELETE",
                 headers: { Authorization: `Bearer ${token}` }
             });

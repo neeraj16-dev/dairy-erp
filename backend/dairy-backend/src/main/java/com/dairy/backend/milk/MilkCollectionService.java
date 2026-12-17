@@ -36,19 +36,16 @@ public class MilkCollectionService {
                 .orElseThrow();
     }
 
-    // 🔥 ADD ENTRY
     public MilkCollectionResponse addEntry(MilkCollectionRequest request) {
         User user = getCurrentUser();
 
         Farmer farmer = farmerRepository.findById(request.getFarmerId())
                 .orElseThrow(() -> new RuntimeException("Farmer not found"));
 
-        // 🔒 Ownership check
         if (!farmer.getUser().getId().equals(user.getId())) {
             throw new RuntimeException("Not allowed");
         }
 
-        // 🔥 Active farmer check
         if (farmer.getStatus() != FarmerStatus.ACTIVE) {
             throw new RuntimeException("Farmer is inactive");
         }
@@ -64,13 +61,12 @@ public class MilkCollectionService {
                 .fat(request.getFat())
                 .rate(rate)
                 .totalAmount(total)
-                .status(PaymentStatus.PENDING) // 🔥 default
+                .status(PaymentStatus.PENDING)
                 .build();
 
         return MilkCollectionMapper.toResponse(repository.save(entry));
     }
 
-    // 🔥 GET ALL
     public Page<MilkCollectionResponse> getEntries(
             int page,
             int size,
@@ -93,9 +89,8 @@ public class MilkCollectionService {
         ).map(MilkCollectionMapper::toResponse);
     }
 
-    // 🔥 RATE LOGIC (can upgrade later)
     private double calculateRate(double fat) {
-        return 30 + (fat * 2); // simple logic for now
+        return 30 + (fat * 2);
     }
 
     public MilkCollectionResponse updateEntry(Long id, MilkCollectionRequest request) {
@@ -104,12 +99,10 @@ public class MilkCollectionService {
         MilkCollection existing = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Entry not found"));
 
-        // 🔒 Ownership check
         if (!existing.getFarmer().getUser().getId().equals(user.getId())) {
             throw new RuntimeException("Not allowed");
         }
 
-        // 🔥 Fetch farmer again (in case changed)
         Farmer farmer = farmerRepository.findById(request.getFarmerId())
                 .orElseThrow(() -> new RuntimeException("Farmer not found"));
 
@@ -121,11 +114,9 @@ public class MilkCollectionService {
             throw new RuntimeException("Farmer is inactive");
         }
 
-        // 🔥 Recalculate
         double rate = calculateRate(request.getFat());
         double total = rate * request.getQuantity();
 
-        // ✅ Update fields
         existing.setFarmer(farmer);
         existing.setDate(request.getDate());
         existing.setType(request.getType());
@@ -134,7 +125,6 @@ public class MilkCollectionService {
         existing.setRate(rate);
         existing.setTotalAmount(total);
 
-        // ⚠️ Do NOT change status here (billing will handle it)
 
         return MilkCollectionMapper.toResponse(repository.save(existing));
     }
@@ -145,7 +135,6 @@ public class MilkCollectionService {
         MilkCollection entry = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Entry not found"));
 
-        // 🔒 Ownership check
         if (!entry.getFarmer().getUser().getId().equals(user.getId())) {
             throw new RuntimeException("Not allowed");
         }

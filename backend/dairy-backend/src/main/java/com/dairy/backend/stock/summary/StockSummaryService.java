@@ -32,7 +32,6 @@ public class StockSummaryService {
     public StockSummaryResponse getStockSummary() {
         User user = getCurrentUser();
 
-        // 🐄 COW
         double cowCollected = milkCollectionRepository.sumByUserAndType(user.getId(), MilkType.COW);
         double cowAdjusted = stockAdjustmentRepository.sumByUserAndType(user.getId(), MilkType.COW);
         double cowUsed = productTransactionRepository
@@ -40,7 +39,6 @@ public class StockSummaryService {
 
         double cowStock = cowCollected - cowAdjusted - cowUsed;
 
-        // 🐃 BUFFALO
         double buffaloCollected = milkCollectionRepository.sumByUserAndType(user.getId(), MilkType.BUFFALO);
         double buffaloAdjusted = stockAdjustmentRepository.sumByUserAndType(user.getId(), MilkType.BUFFALO);
         double buffaloUsed = productTransactionRepository
@@ -48,7 +46,6 @@ public class StockSummaryService {
 
         double buffaloStock = buffaloCollected - buffaloAdjusted - buffaloUsed;
 
-        // 🧮 TOTAL
         double total = cowStock + buffaloStock;
 
         return StockSummaryResponse.builder()

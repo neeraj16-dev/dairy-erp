@@ -1,5 +1,6 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
 import { useState, useEffect } from 'react';
 import { SummaryCard } from '@/components/app/summary-card';
 import { MilkCollectionChart } from '@/components/app/milk-collection-chart';
@@ -26,7 +27,7 @@ export default function DashboardPage() {
     const fetchSummary = async () => {
       try {
         const token = localStorage.getItem('token');
-        const res = await fetch(`http://localhost:8080/api/dashboard/summary?year=${year}&month=${month}`, {
+        const res = await fetch(`${API_BASE_URL}/api/dashboard/summary?year=${year}&month=${month}`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (res.ok) {

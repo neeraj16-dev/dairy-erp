@@ -1,5 +1,6 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
 import React, { useRef, useState, useEffect } from "react";
 import {
   Dialog,
@@ -43,7 +44,7 @@ export function InvoiceDialog({
     if (isOpen && invoice?.id) {
       setIsLoading(true);
       const token = localStorage.getItem("token");
-      fetch(`http://localhost:8080/api/billings/supplier/invoice/${invoice.id}`, {
+      fetch(`${API_BASE_URL}/api/billings/supplier/invoice/${invoice.id}`, {
         headers: { Authorization: `Bearer ${token}` }
       })
       .then(res => {

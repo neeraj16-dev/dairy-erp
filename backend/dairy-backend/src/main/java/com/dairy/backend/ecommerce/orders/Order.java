@@ -21,7 +21,6 @@ public class Order {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // 🔥 Customer (NOT User)
     @ManyToOne
     private Customer customer;
 
@@ -41,5 +40,5 @@ public class Order {
     private OrderStatus status;
 
     @ManyToOne
-    private Employee deliveryBoy;   // 🔥 ADD THIS
+    private Employee deliveryBoy;
 }

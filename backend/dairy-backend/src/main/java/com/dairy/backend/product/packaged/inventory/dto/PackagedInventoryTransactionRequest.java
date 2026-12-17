@@ -10,12 +10,11 @@ public class PackagedInventoryTransactionRequest {
 
     private Long packagedTypeId;
 
-    // 🔴 only needed for OUT
     private String lotId;
 
     private int quantity;
 
     private MilkType milkType;
 
-    private String reason; // for OUT
+    private String reason;
 }

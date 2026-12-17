@@ -1,5 +1,6 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
 import React, { useState, useEffect } from "react";
 import { Plus, MoreHorizontal, Pencil, Trash2, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -54,7 +55,7 @@ export default function ProductTypePage() {
     const fetchProductTypes = async () => {
         try {
             const token = localStorage.getItem("token");
-            const res = await fetch("http://localhost:8080/api/product-types", {
+            const res = await fetch(`${API_BASE_URL}/api/product-types`, {
                 headers: {
                     Authorization: `Bearer ${token}`,
                 },
@@ -73,7 +74,7 @@ export default function ProductTypePage() {
     const fetchSummaries = async () => {
         try {
             const token = localStorage.getItem("token");
-            const res = await fetch("http://localhost:8080/api/product-transactions/summary", {
+            const res = await fetch(`${API_BASE_URL}/api/product-transactions/summary`, {
                 headers: {
                     Authorization: `Bearer ${token}`,
                 },
@@ -124,8 +125,8 @@ export default function ProductTypePage() {
         try {
             const token = localStorage.getItem("token");
             const url = selectedType
-                ? `http://localhost:8080/api/product-types/${selectedType.id}`
-                : "http://localhost:8080/api/product-types";
+                ? `${API_BASE_URL}/api/product-types/${selectedType.id}`
+                : `${API_BASE_URL}/api/product-types`;
             const method = selectedType ? "PUT" : "POST";
 
             const res = await fetch(url, {
@@ -166,7 +167,7 @@ export default function ProductTypePage() {
 
         try {
             const token = localStorage.getItem("token");
-            const res = await fetch(`http://localhost:8080/api/product-types/${selectedType.id}`, {
+            const res = await fetch(`${API_BASE_URL}/api/product-types/${selectedType.id}`, {
                 method: "DELETE",
                 headers: {
                     Authorization: `Bearer ${token}`,

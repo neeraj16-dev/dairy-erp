@@ -1,5 +1,6 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
 import React, { useState } from 'react';
 import { Form, Input, Button, Card, message, Typography } from 'antd';
 import { UserOutlined, LockOutlined } from '@ant-design/icons';
@@ -16,7 +17,7 @@ export default function EcommerceLogin() {
   const onFinish = async (values: any) => {
     setLoading(true);
     try {
-      const response = await axios.post('http://localhost:8080/api/customer/login', values);
+      const response = await axios.post(`${API_BASE_URL}/api/customer/login`, values);
       
       // Store user token/data in localStorage with key 'user'
       const token = response.data.token || response.data.jwt || response.data.accessToken || "dummy_token_if_none_provided";

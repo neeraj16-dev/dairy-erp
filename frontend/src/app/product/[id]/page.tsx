@@ -1,5 +1,6 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
 import React, { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
 import { Row, Col, Card, Button, Badge as AntBadge, message } from "antd";
@@ -34,7 +35,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
   useEffect(() => {
     const fetchProduct = async () => {
       try {
-        const res = await fetch('http://localhost:8080/api/ecommerce/products');
+        const res = await fetch(`${API_BASE_URL}/api/ecommerce/products`);
         if (res.ok) {
           const data = await res.json();
           const p = data.find((item: any) => item.id.toString() === unwrappedParams.id);

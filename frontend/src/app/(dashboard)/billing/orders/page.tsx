@@ -1,5 +1,6 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
 import React, { useState, useEffect } from "react";
 import { Check, Truck, CheckCircle2, ChevronDown, PackageOpen, Download, Eye, Calendar, CalendarDays, BarChart, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -111,7 +112,7 @@ export default function OnlineOrdersPage() {
     const fetchSummary = async () => {
       try {
         const token = localStorage.getItem("token");
-        const url = `http://localhost:8080/api/orders/admin/summary?year=${yearFilter}&month=${monthFilter}`;
+        const url = `${API_BASE_URL}/api/orders/admin/summary?year=${yearFilter}&month=${monthFilter}`;
         const res = await fetch(url, {
           headers: { Authorization: `Bearer ${token}` }
         });
@@ -131,7 +132,7 @@ export default function OnlineOrdersPage() {
     const fetchOrders = async () => {
       try {
         const token = localStorage.getItem("token");
-        const url = new URL("http://localhost:8080/api/orders/admin");
+        const url = new URL(`${API_BASE_URL}/api/orders/admin`);
         url.searchParams.append("page", page.toString());
         url.searchParams.append("size", size.toString());
         url.searchParams.append("year", yearFilter);
@@ -181,7 +182,7 @@ export default function OnlineOrdersPage() {
     // Fetch Delivery Boys
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch("http://localhost:8080/api/employees/role/delivery", {
+      const res = await fetch(`${API_BASE_URL}/api/employees/role/delivery`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -201,7 +202,7 @@ export default function OnlineOrdersPage() {
     setIsAssigning(true);
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch(`http://localhost:8080/api/orders/admin/${orderToAssign.id}/status`, {
+      const res = await fetch(`${API_BASE_URL}/api/orders/admin/${orderToAssign.id}/status`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -231,7 +232,7 @@ export default function OnlineOrdersPage() {
   const handleMarkDelivered = async (order: Order) => {
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch(`http://localhost:8080/api/orders/admin/${order.id}/status?status=DELIVERED`, {
+      const res = await fetch(`${API_BASE_URL}/api/orders/admin/${order.id}/status?status=DELIVERED`, {
         method: "PATCH",
         headers: {
           Authorization: `Bearer ${token}`

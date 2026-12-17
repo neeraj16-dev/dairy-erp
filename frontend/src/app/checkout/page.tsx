@@ -1,5 +1,6 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Row, Col, Card, Button, Form, Input, message, Divider, Typography } from "antd";
@@ -65,7 +66,7 @@ export default function CheckoutPage() {
         }))
       };
 
-      const res = await fetch("http://localhost:8080/api/orders", {
+      const res = await fetch(`${API_BASE_URL}/api/orders`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json"

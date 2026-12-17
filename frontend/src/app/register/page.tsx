@@ -1,5 +1,6 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
 import React, { useState } from 'react';
 import { Form, Input, Button, Card, message, Typography, DatePicker, Row, Col } from 'antd';
 import { useRouter } from 'next/navigation';
@@ -21,7 +22,7 @@ export default function EcommerceRegister() {
         dateOfBirth: values.dateOfBirth ? values.dateOfBirth.format('YYYY-MM-DD') : null,
       };
 
-      await axios.post('http://localhost:8080/api/customer/register', formattedValues);
+      await axios.post(`${API_BASE_URL}/api/customer/register`, formattedValues);
       
       message.success('Your account is created, you can login');
       router.push('/login');

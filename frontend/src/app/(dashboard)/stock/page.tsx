@@ -1,5 +1,6 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
 import React, { useEffect, useState } from 'react';
 import { MilkStockCard } from '@/components/app/milk-stock-card';
 import { MilkAdjustmentTable } from '@/components/app/milk-adjustment-table';
@@ -15,7 +16,7 @@ export default function StockPage() {
   const fetchSummary = async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('http://localhost:8080/api/stock/summary', {
+      const res = await fetch(`${API_BASE_URL}/api/stock/summary`, {
         headers: {
           Authorization: `Bearer ${token}`
         }

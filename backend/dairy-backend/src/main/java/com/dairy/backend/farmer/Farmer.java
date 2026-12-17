@@ -34,7 +34,6 @@ public class Farmer {
     @Enumerated(EnumType.STRING)
     private FarmerStatus status;
 
-    // 🔥 Link to logged-in user (IMPORTANT)
     @ManyToOne
     @JoinColumn(name = "user_id")
     private User user;

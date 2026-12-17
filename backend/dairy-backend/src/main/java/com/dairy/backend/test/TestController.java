@@ -8,7 +8,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/test")
-@CrossOrigin(origins = "http://localhost:9002") // allow frontend
 public class TestController {
 
     private final TestService testService;

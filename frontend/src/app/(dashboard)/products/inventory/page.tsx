@@ -1,5 +1,6 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
 import { useState, useEffect } from "react";
 import { ProductCard } from "@/components/app/product-card";
 import { AdjustStockModal } from "@/components/app/adjust-stock-modal";
@@ -41,11 +42,11 @@ export default function ProductsPage() {
             const headers = { Authorization: `Bearer ${token}` };
 
             // Fetch Product Types
-            const typesRes = await fetch("http://localhost:8080/api/product-types", { headers });
+            const typesRes = await fetch(`${API_BASE_URL}/api/product-types`, { headers });
             const pTypes: ProductType[] = typesRes.ok ? await typesRes.json() : [];
 
             // Fetch Summaries
-            const summaryRes = await fetch("http://localhost:8080/api/product-transactions/summary", { headers });
+            const summaryRes = await fetch(`${API_BASE_URL}/api/product-transactions/summary`, { headers });
             const summaries: ProductSummary[] = summaryRes.ok ? await summaryRes.json() : [];
 
             // Combine
@@ -104,8 +105,8 @@ export default function ProductsPage() {
             };
 
             const url = editingTransaction 
-                ? `http://localhost:8080/api/product-transactions/${editingTransaction.id}`
-                : `http://localhost:8080/api/product-transactions`;
+                ? `${API_BASE_URL}/api/product-transactions/${editingTransaction.id}`
+                : `${API_BASE_URL}/api/product-transactions`;
                 
             const res = await fetch(url, {
                 method: editingTransaction ? "PUT" : "POST",

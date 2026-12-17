@@ -43,7 +43,6 @@ public class SupplierPaymentService {
             throw new BadRequestException("No entries selected");
         }
 
-        // ✅ Check same farmer
         Farmer farmer = entries.get(0).getFarmer();
 
         for (MilkCollection m : entries) {
@@ -56,12 +55,10 @@ public class SupplierPaymentService {
             }
         }
 
-        // ✅ Calculate total
         double total = entries.stream()
                 .mapToDouble(MilkCollection::getTotalAmount)
                 .sum();
 
-        // ✅ Create Payment
         SupplierPayment payment = SupplierPayment.builder()
                 .farmer(farmer)
                 .totalAmount(total)
@@ -73,7 +70,6 @@ public class SupplierPaymentService {
 
         payment = paymentRepository.save(payment);
 
-        // ✅ Create Details + update status
         for (MilkCollection m : entries) {
 
             SupplierPaymentDetail detail = SupplierPaymentDetail.builder()
@@ -103,7 +99,7 @@ public class SupplierPaymentService {
         switch (request.getPaymentMethod()) {
 
             case "CASH":
-                // ✅ no extra data needed
+                // no extra data needed
                 break;
 
             case "UPI":

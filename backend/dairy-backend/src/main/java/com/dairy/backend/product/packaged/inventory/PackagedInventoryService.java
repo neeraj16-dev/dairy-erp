@@ -33,8 +33,6 @@ public class PackagedInventoryService {
     private final PackagedProductTypeRepository packagedTypeRepository;
     private final StockAdjustmentService stockAdjustmentService;
     private final UserRepository userRepository;
-
-    // 🔥 NEW (IMPORTANT)
     private final ProductTransactionService productTransactionService;
 
     private User getCurrentUser() {
@@ -43,7 +41,6 @@ public class PackagedInventoryService {
                 .orElseThrow(() -> new BadRequestException("User not found"));
     }
 
-    // 🔥 ADD STOCK (CREATE LOT + RAW DEDUCTION)
     public void addStock(PackagedInventoryTransactionRequest request) {
 
         User user = getCurrentUser();
@@ -63,9 +60,6 @@ public class PackagedInventoryService {
         double unitSize = type.getUnitSize();
         double totalConsumption = totalUnits * unitSize;
 
-        // =====================================================
-        // 🔥 ROUTING BASED ON STOCK SOURCE (SINGLE SOURCE OF TRUTH)
-        // =====================================================
 
         StockSource source = type.getStockSource();
 
@@ -110,9 +104,6 @@ public class PackagedInventoryService {
             throw new BadRequestException("Invalid stock source");
         }
 
-        // =====================================================
-        // 🔥 CREATE LOT
-        // =====================================================
 
         String lotId = "LOT-" + type.getId() + "-" + System.currentTimeMillis();
 
@@ -144,7 +135,7 @@ public class PackagedInventoryService {
         );
     }
 
-    // 🔴 REMOVE STOCK (ONLY PACKAGED)
+
     @Transactional
     public void removeStock(PackagedInventoryTransactionRequest request) {
 
@@ -162,7 +153,6 @@ public class PackagedInventoryService {
                 .findByLotIdAndUserId(request.getLotId(), user.getId())
                 .orElseThrow(() -> new BadRequestException("Lot not found"));
 
-        // 🔥 CRITICAL FIX — fresh value check
         int remaining = lot.getRemainingUnits();
 
         if (request.getQuantity() > remaining) {
@@ -171,12 +161,10 @@ public class PackagedInventoryService {
             );
         }
 
-        // 🔥 Deduct safely
         lot.setRemainingUnits(remaining - request.getQuantity());
 
-        repository.save(lot); // MUST save before transaction
+        repository.save(lot);
 
-        // 🔥 Save transaction
         transactionRepository.save(
                 PackagedInventoryTransaction.builder()
                         .packagedType(lot.getPackagedType())
@@ -190,7 +178,6 @@ public class PackagedInventoryService {
         );
     }
 
-    // 🔥 SUMMARY (CARDS)
     @Transactional(readOnly = true)
     public List<PackagedInventorySummaryResponse> getSummary() {
 
@@ -202,7 +189,7 @@ public class PackagedInventoryService {
 
         for (Object[] row : raw) {
             Long typeId = (Long) row[0];
-            Number sum = (Number) row[1]; // 🔥 FIX (important)
+            Number sum = (Number) row[1];
 
             stockMap.put(typeId, sum != null ? sum.intValue() : 0);
         }
@@ -232,7 +219,6 @@ public class PackagedInventoryService {
         }).toList();
     }
 
-    // 🔥 TRANSACTIONS
     public Page<PackagedInventoryTransactionResponse> getTransactions(
             int page,
             int size,
@@ -286,7 +272,6 @@ public class PackagedInventoryService {
             lot.setRemainingUnits(available - deduct);
             repository.save(lot);
 
-            // 🔥 transaction per lot
             transactionRepository.save(
                     PackagedInventoryTransaction.builder()
                             .packagedType(lot.getPackagedType())
@@ -336,7 +321,7 @@ public class PackagedInventoryService {
 
     public List<PackagedInventorySummaryResponse> getSummaryForPublic() {
 
-        Long userId = 2L; // 🔥 fixed dairy owner
+        Long userId = 2L;
 
         List<Object[]> raw = repository.getSummary(userId);
 
@@ -376,7 +361,7 @@ public class PackagedInventoryService {
     @Transactional
     public void removeStockForSalePublic(Long packagedTypeId, int quantity) {
 
-        Long userId = 2L; // 🔥 fixed
+        Long userId = 2L;
 
         List<PackagedInventory> lots =
                 repository.findByUserIdAndPackagedTypeIdOrderByProductionDateAsc(

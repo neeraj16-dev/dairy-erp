@@ -8,5 +8,5 @@ import lombok.Data;
 @AllArgsConstructor
 public class MilkTypeResponse {
     private MilkType type;
-    private String unit; // always "L"
+    private String unit;
 }

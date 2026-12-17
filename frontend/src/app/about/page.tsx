@@ -1,5 +1,6 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
 import React, { useEffect, useState } from 'react';
 import { Navbar } from '@/components/ecommerce/Navbar';
 import { Footer } from '@/components/ecommerce/Footer';
@@ -12,13 +13,28 @@ const { Title, Paragraph } = Typography;
 export default function AboutPage() {
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<any>(null);
+  const [personnel, setPersonnel] = useState<any[]>([]);
 
   useEffect(() => {
+    const fetchPersonnel = async () => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/about-us`);
+        if (res.ok) {
+          const data = await res.json();
+          setPersonnel(data);
+        }
+      } catch (error) {
+        console.error('Failed to fetch personnel', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchPersonnel();
     const currentUser = getUser();
     if (currentUser) {
       setUser(currentUser);
     }
-    setLoading(false);
   }, []);
 
   const handleLogout = () => {
@@ -153,7 +169,7 @@ export default function AboutPage() {
             </Col>
             <Col xs={24} md={12}>
               <div className="relative w-full h-full min-h-[300px] rounded-3xl overflow-hidden shadow-lg">
-                <img src="https://images.unsplash.com/photo-1628085448378-00a454848074?auto=format&fit=crop&q=80&w=1000" alt="Why Choose Us" className="w-full h-full object-cover absolute inset-0" />
+                <img src="/images/why_choose_us.png" alt="Why Choose Us" className="w-full h-full object-cover absolute inset-0" />
               </div>
             </Col>
           </Row>
@@ -208,27 +224,15 @@ export default function AboutPage() {
                   <Title level={4} className="!mb-8">Key Personnel</Title>
                 </Typography>
                 <Row gutter={[24, 32]}>
-                  <Col xs={24} md={8}>
-                    <div className="flex flex-col gap-2">
-                       <Typography.Text className="font-semibold text-lg flex items-center gap-2"><User size={18}/> Ajay Borse</Typography.Text>
-                       <Typography.Text className="text-muted-foreground flex items-center gap-2"><Phone size={16}/> 7972944722</Typography.Text>
-                       <Typography.Text className="text-muted-foreground flex items-center gap-2 block truncate" title="ajayborse@moderndairy.in"><Mail size={16}/> ajayborse@moderndairy.in</Typography.Text>
-                    </div>
-                  </Col>
-                  <Col xs={24} md={8}>
-                    <div className="flex flex-col gap-2">
-                       <Typography.Text className="font-semibold text-lg flex items-center gap-2"><User size={18}/> Neeraj Mayekar</Typography.Text>
-                       <Typography.Text className="text-muted-foreground flex items-center gap-2"><Phone size={16}/> 7057851756</Typography.Text>
-                       <Typography.Text className="text-muted-foreground flex items-center gap-2 block truncate" title="neerajmayekar@moderndairy.in"><Mail size={16}/> neerajmayekar@moderndairy.in</Typography.Text>
-                    </div>
-                  </Col>
-                  <Col xs={24} md={8}>
-                    <div className="flex flex-col gap-2">
-                       <Typography.Text className="font-semibold text-lg flex items-center gap-2"><User size={18}/> Om Gargote</Typography.Text>
-                       <Typography.Text className="text-muted-foreground flex items-center gap-2"><Phone size={16}/> 9730603021</Typography.Text>
-                       <Typography.Text className="text-muted-foreground flex items-center gap-2 block truncate" title="omgargote@moderndairy.in"><Mail size={16}/> omgargote@moderndairy.in</Typography.Text>
-                    </div>
-                  </Col>
+                  {personnel.map((person) => (
+                    <Col xs={24} md={8} key={person.id}>
+                      <div className="flex flex-col gap-2">
+                         <Typography.Text className="font-semibold text-lg flex items-center gap-2"><User size={18}/> {person.name}</Typography.Text>
+                         <Typography.Text className="text-muted-foreground flex items-center gap-2"><Phone size={16}/> {person.phone}</Typography.Text>
+                         <Typography.Text className="text-muted-foreground flex items-center gap-2 block truncate" title={person.email}><Mail size={16}/> {person.email}</Typography.Text>
+                      </div>
+                    </Col>
+                  ))}
                 </Row>
               </Card>
             </Col>
