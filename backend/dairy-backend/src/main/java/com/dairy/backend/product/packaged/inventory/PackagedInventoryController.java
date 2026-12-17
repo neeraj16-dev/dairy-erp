@@ -23,7 +23,6 @@ public class PackagedInventoryController {
         return "Stock added successfully";
     }
 
-    // 🔴 REMOVE STOCK
     @PostMapping("/remove")
     public String removeStock(@RequestBody PackagedInventoryTransactionRequest request) {
         service.removeStock(request);

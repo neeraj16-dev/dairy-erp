@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "@/lib/api";
 import React, { useState, useEffect, useCallback } from "react";
 import { Search, Edit } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -54,7 +55,7 @@ export function ProductAdjustmentHistory({ refreshKey, onEdit }: ProductAdjustme
         try {
             const token = localStorage.getItem("token");
             const finalType = selectedType === "ALL" ? "" : selectedType;
-            const res = await fetch(`http://localhost:8080/api/product-transactions?page=${page}&size=10&year=${selectedYear}&month=${selectedMonth}&type=${finalType}&search=${searchQuery}`, {
+            const res = await fetch(`${API_BASE_URL}/api/product-transactions?page=${page}&size=10&year=${selectedYear}&month=${selectedMonth}&type=${finalType}&search=${searchQuery}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (res.ok) {

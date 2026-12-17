@@ -1,5 +1,6 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
 import React, { useState, useEffect, useMemo } from "react";
 import { Check, ChevronsUpDown, Filter, X, CreditCard, Eye, Download, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -107,7 +108,7 @@ export default function SupplierBillingPage() {
     const fetchFarmers = async () => {
       try {
         const token = localStorage.getItem("token");
-        const res = await fetch("http://localhost:8080/api/farmers?size=100", {
+        const res = await fetch(`${API_BASE_URL}/api/farmers?size=100`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (res.ok) {
@@ -130,7 +131,7 @@ export default function SupplierBillingPage() {
     const fetchPending = async () => {
       try {
         const token = localStorage.getItem("token");
-        const url = new URL("http://localhost:8080/api/billings/supplier/pending");
+        const url = new URL(`${API_BASE_URL}/api/billings/supplier/pending`);
         url.searchParams.append("page", pendingPage.toString());
         url.searchParams.append("size", "100"); 
         
@@ -162,7 +163,7 @@ export default function SupplierBillingPage() {
     const fetchHistory = async () => {
       try {
         const token = localStorage.getItem("token");
-        const url = new URL("http://localhost:8080/api/billings/supplier/history");
+        const url = new URL(`${API_BASE_URL}/api/billings/supplier/history`);
         url.searchParams.append("page", historyPage.toString());
         url.searchParams.append("size", "100"); 
         
@@ -262,7 +263,7 @@ export default function SupplierBillingPage() {
 
       try {
         const token = localStorage.getItem("token");
-        const res = await fetch("http://localhost:8080/api/billings/supplier/pay", {
+        const res = await fetch(`${API_BASE_URL}/api/billings/supplier/pay`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

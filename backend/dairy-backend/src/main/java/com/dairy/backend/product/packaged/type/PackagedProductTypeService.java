@@ -28,7 +28,6 @@ public class PackagedProductTypeService {
                 .orElseThrow(() -> new BadRequestException("User not found"));
     }
 
-    // 🔥 ADD
     public PackagedProductTypeResponse add(PackagedProductTypeRequest request) {
 
         User user = getCurrentUser();
@@ -44,14 +43,8 @@ public class PackagedProductTypeService {
             throw new BadRequestException("Invalid values");
         }
 
-        // =====================================================
-        // 🔥 DETERMINE STOCK SOURCE
-        // =====================================================
         StockSource source = product.getStockSource();
 
-        // =====================================================
-        // 🔥 DUPLICATE CHECK (FIXED)
-        // =====================================================
         if (source == StockSource.MILK) {
 
             if (request.getMilkType() == null) {
@@ -78,9 +71,6 @@ public class PackagedProductTypeService {
             });
         }
 
-        // =====================================================
-        // 🔥 CREATE ENTITY
-        // =====================================================
         PackagedProductType entity = PackagedProductType.builder()
                 .product(product)
                 .name(request.getName())
@@ -96,7 +86,6 @@ public class PackagedProductTypeService {
         return PackagedProductTypeMapper.toResponse(repository.save(entity));
     }
 
-    // 🔥 UPDATE
     public PackagedProductTypeResponse update(Long id, PackagedProductTypeRequest request) {
 
         User user = getCurrentUser();
@@ -125,7 +114,6 @@ public class PackagedProductTypeService {
         return PackagedProductTypeMapper.toResponse(repository.save(existing));
     }
 
-    // 🔥 GET ALL
     public List<PackagedProductTypeResponse> getAll() {
 
         User user = getCurrentUser();
@@ -136,7 +124,6 @@ public class PackagedProductTypeService {
                 .toList();
     }
 
-    // 🔥 DELETE
     public void delete(Long id) {
 
         User user = getCurrentUser();

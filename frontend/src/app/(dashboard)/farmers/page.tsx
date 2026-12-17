@@ -1,5 +1,6 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
 import React, { useState, useEffect } from "react";
 import { Plus, Search, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -41,7 +42,7 @@ export default function FarmersPage() {
   const fetchFarmers = async () => {
     try {
       const token = localStorage.getItem("token");
-      const url = new URL("http://localhost:8080/api/farmers");
+      const url = new URL(`${API_BASE_URL}/api/farmers`);
       url.searchParams.append("page", currentPage.toString());
       url.searchParams.append("size", "10");
       if (searchTerm) {
@@ -104,7 +105,7 @@ export default function FarmersPage() {
     if (selectedFarmer) {
       try {
         const token = localStorage.getItem("token");
-        const res = await fetch(`http://localhost:8080/api/farmers/${selectedFarmer.id}`, {
+        const res = await fetch(`${API_BASE_URL}/api/farmers/${selectedFarmer.id}`, {
           method: "DELETE",
           headers: {
             Authorization: `Bearer ${token}`,
@@ -141,8 +142,8 @@ export default function FarmersPage() {
     try {
       const token = localStorage.getItem("token");
       const url = selectedFarmer
-        ? `http://localhost:8080/api/farmers/${selectedFarmer.id}`
-        : "http://localhost:8080/api/farmers";
+        ? `${API_BASE_URL}/api/farmers/${selectedFarmer.id}`
+        : `${API_BASE_URL}/api/farmers`;
 
       const res = await fetch(url, {
         method: selectedFarmer ? "PUT" : "POST",

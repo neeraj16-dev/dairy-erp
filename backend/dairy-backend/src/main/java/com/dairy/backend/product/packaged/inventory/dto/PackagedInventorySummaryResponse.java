@@ -8,10 +8,10 @@ import lombok.Getter;
 public class PackagedInventorySummaryResponse {
 
     private Long packagedTypeId;
-    private String name;        // Paneer 200g
-    private String productName; // Paneer
-    private double unitSize;    // 200
-    private String unit;        // g / L (derived)
+    private String name;
+    private String productName;
+    private double unitSize;
+    private String unit;
     private double price;
     private int availableUnits;
     private String imageUrl;

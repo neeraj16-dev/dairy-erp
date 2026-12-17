@@ -1,5 +1,6 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
 import React, { useState } from "react";
 import { Plus, Search, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -66,7 +67,7 @@ export default function MilkCollectionPage() {
 
   React.useEffect(() => {
     const token = localStorage.getItem("token");
-    fetch('http://localhost:8080/api/farmers/dropdown', {
+    fetch(`${API_BASE_URL}/api/farmers/dropdown`, {
       headers: {
         Authorization: `Bearer ${token}`
       }
@@ -84,7 +85,7 @@ export default function MilkCollectionPage() {
       const searchParam = debouncedSearchTerm ? `&search=${encodeURIComponent(debouncedSearchTerm)}` : "";
       
       const token = localStorage.getItem("token");
-      const res = await fetch(`http://localhost:8080/api/milk-collection?page=${currentPage}&size=10&year=${year}&month=${month}${typeParam}${searchParam}`, {
+      const res = await fetch(`${API_BASE_URL}/api/milk-collection?page=${currentPage}&size=10&year=${year}&month=${month}${typeParam}${searchParam}`, {
         headers: {
           Authorization: `Bearer ${token}`
         }
@@ -128,7 +129,7 @@ export default function MilkCollectionPage() {
     if (selectedEntry) {
       try {
         const token = localStorage.getItem("token");
-        await fetch(`http://localhost:8080/api/milk-collection/${selectedEntry.id}`, { 
+        await fetch(`${API_BASE_URL}/api/milk-collection/${selectedEntry.id}`, { 
           method: 'DELETE',
           headers: {
             Authorization: `Bearer ${token}`
@@ -144,8 +145,8 @@ export default function MilkCollectionPage() {
   const handleSave = async (entryData: any) => {
     try {
       const url = selectedEntry 
-        ? `http://localhost:8080/api/milk-collection/${selectedEntry.id}`
-        : `http://localhost:8080/api/milk-collection`;
+        ? `${API_BASE_URL}/api/milk-collection/${selectedEntry.id}`
+        : `${API_BASE_URL}/api/milk-collection`;
       const method = selectedEntry ? 'PUT' : 'POST';
       
       const payload = { ...entryData };

@@ -33,7 +33,7 @@ public class EcommerceService {
 
     public List<EcommerceProductResponse> getProducts() {
 
-        Long userId = 2L; // 🔥 TEMP: your dairy owner
+        Long userId = 2L;
 
         List<Object[]> raw = inventoryRepository.getSummary(userId);
 

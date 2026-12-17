@@ -24,11 +24,11 @@ public class PackagedTransaction {
     private PackagedProductType packagedProduct;
 
     @Enumerated(EnumType.STRING)
-    private TransactionType type; // IN / OUT
+    private TransactionType type;
 
     private int quantity;
 
-    private String reason; // Packaging / Sale / Damage
+    private String reason;
 
     private LocalDate date;
 

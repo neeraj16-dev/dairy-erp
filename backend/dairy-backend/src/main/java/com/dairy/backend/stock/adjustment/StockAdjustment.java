@@ -22,7 +22,7 @@ public class StockAdjustment {
     private LocalDate date;
 
     @Enumerated(EnumType.STRING)
-    private MilkType type; // COW / BUFFALO
+    private MilkType type;
 
     private double quantity;
 

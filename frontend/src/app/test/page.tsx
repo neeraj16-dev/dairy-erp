@@ -1,12 +1,13 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
 import { useEffect, useState } from "react";
 
 export default function TestPage() {
     const [data, setData] = useState([]);
 
     useEffect(() => {
-        fetch("http://localhost:8080/api/test")
+        fetch(`${API_BASE_URL}/api/test`)
             .then(res => res.json())
             .then(data => setData(data));
     }, []);

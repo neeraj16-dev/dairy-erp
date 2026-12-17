@@ -37,7 +37,6 @@ public class PackagedTransactionService {
             throw new BadRequestException("Not allowed");
         }
 
-        // 🔥 HANDLE OUT (sales)
         if (request.getType() == TransactionType.OUT) {
 
             if (request.getReason() == null || request.getReason().isBlank()) {

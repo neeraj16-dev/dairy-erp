@@ -29,11 +29,9 @@ public class StockAdjustmentService {
         return userRepository.findByUsername(username).orElseThrow();
     }
 
-    // 🔥 ADD (REMOVE STOCK)
     public StockAdjustmentResponse addAdjustment(StockAdjustmentRequest request) {
         User user = getCurrentUser();
 
-        // 🔥 CHECK STOCK BEFORE REMOVING
         double available = getAvailableMilk(user, request.getType());
 
         if (request.getQuantity() > available) {
@@ -51,7 +49,6 @@ public class StockAdjustmentService {
         return StockAdjustmentMapper.toResponse(repository.save(adjustment));
     }
 
-    // 🔥 GET WITH FILTERS
     public Page<StockAdjustmentResponse> getAdjustments(
             int page,
             int size,
@@ -74,7 +71,6 @@ public class StockAdjustmentService {
         ).map(StockAdjustmentMapper::toResponse);
     }
 
-    // UPDATE
     public StockAdjustmentResponse updateAdjustment(Long id, StockAdjustmentRequest request) {
         User user = getCurrentUser();
 
@@ -87,11 +83,9 @@ public class StockAdjustmentService {
 
         double available;
 
-        // 🔥 If SAME TYPE
         if (existing.getType() == request.getType()) {
             available = getAvailableMilk(user, existing.getType()) + existing.getQuantity();
         } else {
-            // 🔥 Different type → no need to add old quantity
             available = getAvailableMilk(user, request.getType());
         }
 
@@ -107,7 +101,6 @@ public class StockAdjustmentService {
         return StockAdjustmentMapper.toResponse(repository.save(existing));
     }
 
-    // 🔥 DELETE
     public void deleteAdjustment(Long id) {
         User user = getCurrentUser();
 
@@ -121,7 +114,6 @@ public class StockAdjustmentService {
         repository.delete(adj);
     }
 
-    // 🔥 CORE: AVAILABLE STOCK CALCULATION
     public double getAvailableMilk(User user, MilkType type) {
         double collected = milkCollectionRepository.sumByUserAndType(user.getId(), type);
         double adjusted = repository.sumByUserAndType(user.getId(), type);

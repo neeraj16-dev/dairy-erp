@@ -76,7 +76,6 @@ public class OrderService {
 
         double totalAmount = 0;
 
-        // 🔥 3. PROCESS ITEMS
         for (OrderItemRequest itemReq : request.getItems()) {
 
             if (itemReq.getQuantity() <= 0) {
@@ -86,7 +85,6 @@ public class OrderService {
             PackagedProductType product = packagedRepository.findById(itemReq.getPackagedProductTypeId())
                     .orElseThrow(() -> new BadRequestException("Product not found"));
 
-            // ✅ CLEAN STOCK CHECK
             int available = inventoryService.getSummaryForPublic()
                     .stream()
                     .filter(p -> p.getPackagedTypeId().equals(product.getId()))
@@ -98,9 +96,6 @@ public class OrderService {
                 throw new BadRequestException("Not enough stock for " + product.getName());
             }
 
-
-
-            // 🔥 SAVE ORDER ITEM
             OrderItem item = OrderItem.builder()
                     .order(order)
                     .product(product)
@@ -113,7 +108,6 @@ public class OrderService {
             totalAmount += itemReq.getQuantity() * product.getPrice();
         }
 
-        // 🔥 4. SAVE TOTAL
         order.setTotalAmount(totalAmount);
         orderRepository.save(order);
     }
@@ -154,7 +148,6 @@ public class OrderService {
                     order.getStatus().name(),
                     order.getDeliveredDate(),
 
-                    // 🔥 NEW FIELDS
                     order.getFullName(),
                     order.getPhone(),
                     order.getAddress(),
@@ -222,19 +215,14 @@ public class OrderService {
         OrderStatus currentStatus = order.getStatus();
         OrderStatus newStatus = request.getStatus();
 
-        // ❌ Cannot change delivered
         if (currentStatus == OrderStatus.DELIVERED) {
             throw new BadRequestException("Order already delivered");
         }
 
-        // ❌ Prevent going backwards
         if (currentStatus == OrderStatus.IN_TRANSIT && newStatus == OrderStatus.ORDERED) {
             throw new BadRequestException("Cannot move back to ORDERED");
         }
 
-        // =====================================================
-        // 🔥 IN_TRANSIT LOGIC (ASSIGN DELIVERY BOY)
-        // =====================================================
         if (newStatus == OrderStatus.IN_TRANSIT) {
 
             if (currentStatus != OrderStatus.ORDERED) {
@@ -248,15 +236,12 @@ public class OrderService {
             Employee deliveryBoy = employeeRepository.findById(request.getDeliveryBoyId())
                     .orElseThrow(() -> new BadRequestException("Delivery boy not found"));
 
-            // 🔒 optional safety (recommended)
             if (deliveryBoy.getRole() != EmployeeRole.DELIVERY) {
                 throw new BadRequestException("Employee is not a delivery boy");
             }
 
-            // 🔥 assign delivery boy
             order.setDeliveryBoy(deliveryBoy);
 
-            // 🔥 STOCK DEDUCTION HERE
             List<OrderItem> items = itemRepository.findByOrderId(orderId);
 
             for (OrderItem item : items) {
@@ -267,9 +252,6 @@ public class OrderService {
             }
         }
 
-        // =====================================================
-        // 🔥 DELIVERED LOGIC
-        // =====================================================
         if (newStatus == OrderStatus.DELIVERED) {
 
             if (currentStatus != OrderStatus.IN_TRANSIT) {

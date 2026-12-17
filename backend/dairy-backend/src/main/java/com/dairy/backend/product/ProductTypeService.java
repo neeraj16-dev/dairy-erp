@@ -22,11 +22,9 @@ public class ProductTypeService {
         return userRepository.findByUsername(username).orElseThrow();
     }
 
-    // 🔥 ADD PRODUCT TYPE
     public ProductTypeResponse add(ProductTypeRequest request) {
         User user = getCurrentUser();
 
-        // 🔒 Prevent duplicate names per user
         repository.findByNameAndUserId(request.getName(), user.getId())
                 .ifPresent(p -> {
                     throw new RuntimeException("Product already exists");
@@ -42,7 +40,6 @@ public class ProductTypeService {
         return ProductTypeMapper.toResponse(repository.save(product));
     }
 
-    // 🔥 GET ALL
     public List<ProductTypeResponse> getAll() {
         User user = getCurrentUser();
 
@@ -52,7 +49,6 @@ public class ProductTypeService {
                 .toList();
     }
 
-    // 🔥 UPDATE
     public ProductTypeResponse update(Long id, ProductTypeRequest request) {
         User user = getCurrentUser();
 
@@ -70,7 +66,6 @@ public class ProductTypeService {
         return ProductTypeMapper.toResponse(repository.save(existing));
     }
 
-    // 🔥 DELETE
     public void delete(Long id) {
         User user = getCurrentUser();
 

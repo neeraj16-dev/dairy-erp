@@ -30,7 +30,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())   // disable CSRF for APIs
                 .cors(cors -> {})               // enable CORS support
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/**", "/api/customer/**", "/api/ecommerce/**", "/api/orders/**").permitAll()  // allow API access
+                        .requestMatchers("/api/auth/**", "/api/customer/**", "/api/ecommerce/**", "/api/orders/**", "/api/about-us", "/api/health").permitAll()  // allow API access
                         .anyRequest().authenticated()            // others require login
                 )
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

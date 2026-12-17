@@ -26,11 +26,11 @@ public class PackagedInventoryTransaction {
     private String lotId;
 
     @Enumerated(EnumType.STRING)
-    private TransactionType type; // IN / OUT
+    private TransactionType type;
 
     private int quantity;
 
-    private String reason; // PRODUCTION / SALE / DAMAGE
+    private String reason;
 
     private LocalDate date;
 

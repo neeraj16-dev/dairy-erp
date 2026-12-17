@@ -29,7 +29,6 @@ public class ProductTransaction {
 
     private double quantity;
 
-    // 🔥 YOUR DESIGN (milk tracking here)
     @Enumerated(EnumType.STRING)
     private MilkType milkType;
 

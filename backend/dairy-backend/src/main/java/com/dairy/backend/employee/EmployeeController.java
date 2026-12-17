@@ -15,13 +15,11 @@ public class EmployeeController {
 
     private final EmployeeService employeeService;
 
-    // 🔸 ADD EMPLOYEE
     @PostMapping
     public EmployeeResponse addEmployee(@RequestBody EmployeeRequest request) {
         return employeeService.addEmployee(request);
     }
 
-    // 🔸 GET EMPLOYEES (SEARCH + PAGINATION)
     @GetMapping
     public Page<EmployeeResponse> getEmployees(
             @RequestParam(required = false) String search,
@@ -31,7 +29,6 @@ public class EmployeeController {
         return employeeService.getMyEmployees(search, page, size);
     }
 
-    // 🔸 UPDATE EMPLOYEE
     @PutMapping("/{id}")
     public EmployeeResponse updateEmployee(
             @PathVariable Long id,

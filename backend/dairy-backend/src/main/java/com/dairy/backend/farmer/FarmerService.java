@@ -21,7 +21,6 @@ public class FarmerService {
     private final FarmerRepository farmerRepository;
     private final UserRepository userRepository;
 
-    // 🔥 SAME LOGIC as your getCurrentProfile()
     private User getCurrentUser() {
         String username = SecurityContextHolder
                 .getContext()
@@ -32,7 +31,6 @@ public class FarmerService {
                 .orElseThrow();
     }
 
-    // 🔸 ADD FARMER
     public FarmerResponse addFarmer(FarmerRequest request) {
         User user = getCurrentUser();
 
@@ -50,7 +48,6 @@ public class FarmerService {
         return FarmerMapper.toResponse(farmerRepository.save(farmer));
     }
 
-    // 🔸 GET FARMERS (WITH SEARCH)
     public Page<FarmerResponse> getMyFarmers(String search, int page, int size) {
         User user = getCurrentUser();
 
@@ -71,7 +68,6 @@ public class FarmerService {
         return farmersPage.map(FarmerMapper::toResponse);
     }
 
-    // 🔸 UPDATE FARMER
     public FarmerResponse updateFarmer(Long id, FarmerRequest request) {
         User user = getCurrentUser();
 
@@ -92,7 +88,6 @@ public class FarmerService {
         return FarmerMapper.toResponse(farmerRepository.save(existing));
     }
 
-    // 🔸 DELETE FARMER
     public void deleteFarmer(Long id) {
         User user = getCurrentUser();
 
@@ -106,7 +101,6 @@ public class FarmerService {
         farmerRepository.delete(farmer);
     }
 
-    // 🔥 Farmer Code per user
     private String generateFarmerCode(User user) {
         String maxCode = farmerRepository.findMaxFarmerCode(user.getId());
 

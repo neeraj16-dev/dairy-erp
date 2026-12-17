@@ -12,7 +12,7 @@ public class EcommerceProductResponse {
     private double price;
     private String imageUrl;
 
-    private int available;     // capped at 5
+    private int available;
     private boolean inStock;
 
     private int shelfLifeDays;

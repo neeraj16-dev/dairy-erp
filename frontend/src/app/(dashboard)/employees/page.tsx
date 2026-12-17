@@ -1,5 +1,6 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
 import React, { useState, useEffect } from "react";
 import { Plus, Search, MoreHorizontal, Pencil, UserCheck, UserX, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -45,7 +46,7 @@ export default function EmployeesPage() {
   const fetchEmployees = async () => {
     try {
       const token = localStorage.getItem("token");
-      const url = new URL("http://localhost:8080/api/employees");
+      const url = new URL(`${API_BASE_URL}/api/employees`);
       url.searchParams.append("page", currentPage.toString());
       url.searchParams.append("size", ITEMS_PER_PAGE.toString());
       if (searchTerm) {
@@ -103,7 +104,7 @@ export default function EmployeesPage() {
   const handleView = async (employee: Employee) => {
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch(`http://localhost:8080/api/employees/${employee.id}`, {
+      const res = await fetch(`${API_BASE_URL}/api/employees/${employee.id}`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -131,7 +132,7 @@ export default function EmployeesPage() {
   const handleToggleStatus = async (employee: Employee) => {
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch(`http://localhost:8080/api/employees/${employee.id}/toggle-status`, {
+      const res = await fetch(`${API_BASE_URL}/api/employees/${employee.id}/toggle-status`, {
         method: "PATCH",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -165,8 +166,8 @@ export default function EmployeesPage() {
     try {
       const token = localStorage.getItem("token");
       const url = selectedEmployee
-        ? `http://localhost:8080/api/employees/${selectedEmployee.id}`
-        : "http://localhost:8080/api/employees";
+        ? `${API_BASE_URL}/api/employees/${selectedEmployee.id}`
+        : `${API_BASE_URL}/api/employees`;
 
       const res = await fetch(url, {
         method: selectedEmployee ? "PUT" : "POST",

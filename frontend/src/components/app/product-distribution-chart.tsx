@@ -1,5 +1,6 @@
 "use client"
 
+import { API_BASE_URL } from "@/lib/api";
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -31,7 +32,7 @@ export function ProductDistributionChart() {
     const fetchDistribution = async () => {
       try {
         const token = localStorage.getItem("token");
-        const res = await fetch("http://localhost:8080/api/dashboard/product-distribution", {
+        const res = await fetch(`${API_BASE_URL}/api/dashboard/product-distribution`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (res.ok) {

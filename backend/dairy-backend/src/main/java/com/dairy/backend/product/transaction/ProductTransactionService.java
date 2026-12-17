@@ -33,7 +33,6 @@ public class ProductTransactionService {
         return userRepository.findByUsername(username).orElseThrow(() -> new BadRequestException("User not found"));
     }
 
-    //  ADD TRANSACTION
     public ProductTransactionResponse add(ProductTransactionRequest request) {
 
         User user = getCurrentUser();
@@ -45,7 +44,6 @@ public class ProductTransactionService {
             throw new BadRequestException("Not allowed");
         }
 
-        // 🔥 HANDLE IN (PRODUCTION)
         if (request.getType() == TransactionType.IN) {
 
             if (request.getMilkType() == null || request.getMilkUsed() == null) {
@@ -54,7 +52,6 @@ public class ProductTransactionService {
 
             request.setReason("Production");
 
-            // ✅ MILK CHECK
             double availableMilk = stockAdjustmentService.getAvailableMilk(user, request.getMilkType());
 
             if (request.getMilkUsed() > availableMilk) {
@@ -62,7 +59,6 @@ public class ProductTransactionService {
             }
         }
 
-        // 🔥 HANDLE OUT (SELL / DAMAGE)
         if (request.getType() == TransactionType.OUT) {
 
             if (request.getReason() == null || request.getReason().isBlank()) {
@@ -100,7 +96,6 @@ public class ProductTransactionService {
         List<ProductType> products = productRepository.findByUserId(user.getId());
 
         return products.stream()
-                // 🔥 FILTER OUT MILK
                 .filter(p -> p.getStockSource() == StockSource.RAW_PRODUCT)
                 .map(product -> {
                     double stock = repository.getProductStock(user.getId(), product.getId());
@@ -126,7 +121,6 @@ public class ProductTransactionService {
 
         ProductType product = existing.getProduct();
 
-        // 🔥 HANDLE IN (PRODUCTION)
         if (request.getType() == TransactionType.IN) {
 
             if (request.getMilkType() == null || request.getMilkUsed() == null) {
@@ -137,7 +131,6 @@ public class ProductTransactionService {
 
             double availableMilk;
 
-            // ✅ Adjust old milk usage
             if (existing.getType() == TransactionType.IN &&
                     existing.getMilkType() == request.getMilkType()) {
 
@@ -153,7 +146,6 @@ public class ProductTransactionService {
             }
         }
 
-        // 🔥 HANDLE OUT
         if (request.getType() == TransactionType.OUT) {
 
             if (request.getReason() == null || request.getReason().isBlank()) {
@@ -165,7 +157,6 @@ public class ProductTransactionService {
 
             double currentStock = repository.getProductStock(user.getId(), product.getId());
 
-            // ✅ Adjust previous value
             if (existing.getType() == TransactionType.OUT) {
                 currentStock += existing.getQuantity();
             } else {
@@ -177,7 +168,6 @@ public class ProductTransactionService {
             }
         }
 
-        // 🔥 UPDATE ENTITY
         existing.setType(request.getType());
         existing.setQuantity(request.getQuantity());
         existing.setMilkType(request.getMilkType());

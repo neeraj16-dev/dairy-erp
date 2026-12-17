@@ -1,5 +1,6 @@
 "use client";
 
+import { API_BASE_URL } from "@/lib/api";
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Tabs, Card, Tag, Spin, message, Select } from "antd";
@@ -45,7 +46,7 @@ export default function CustomerProfilePage() {
       try {
         setLoadingOrders(true);
         const customerId = user.id || 1;
-        let url = `http://localhost:8080/api/orders/customer/${customerId}?year=${filterYear}&month=${filterMonth}`;
+        let url = `${API_BASE_URL}/api/orders/customer/${customerId}?year=${filterYear}&month=${filterMonth}`;
         // Append status filter natively
         if (filterStatus) {
           url += `&status=${encodeURIComponent(filterStatus)}`;

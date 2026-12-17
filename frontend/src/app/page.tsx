@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { 
   ShieldCheck, Truck, Headset, CreditCard, ArrowRight,
   ChevronRight
@@ -23,13 +24,7 @@ import { cn, convertUsdToInr } from "@/lib/utils";
 import { Navbar } from '@/components/ecommerce/Navbar';
 import { Footer } from '@/components/ecommerce/Footer';
 
-const CATEGORIES = [
-  { name: 'Milk', image: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&q=80&w=300' },
-  { name: 'Paneer', image: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc0?auto=format&fit=crop&q=80&w=300' },
-  { name: 'Ghee', image: 'https://images.unsplash.com/photo-1589116631885-3bcff84fbc95?auto=format&fit=crop&q=80&w=300' },
-  { name: 'Butter', image: 'https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?auto=format&fit=crop&q=80&w=300' },
-  { name: 'Curd', image: 'https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&q=80&w=300' },
-];
+
 
 const HERO_SLIDES = [
   {
@@ -37,7 +32,7 @@ const HERO_SLIDES = [
     title: "Pure Dairy Products Delivered ",
     highlight: "Fresh",
     desc: "Experience the highest quality dairy, straight from our farms to your doorstep. Nutrient-rich, fresh, and 100% organic.",
-    image: "https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&q=80&w=1000",
+    image: "/images/cow 1L.png",
     bg: 'from-blue-50 to-white'
   },
   {
@@ -45,7 +40,7 @@ const HERO_SLIDES = [
     title: "Sharing Joy In Every ",
     highlight: "Cube",
     desc: "Our premium paneer is made with love and precision, bringing soft textures and rich taste to your kitchen.",
-    image: "https://images.unsplash.com/photo-1631452180519-c014fe946bc0?auto=format&fit=crop&q=80&w=1000",
+    image: "/images/paneer 200g.png",
     bg: 'from-indigo-50 to-white'
   },
   {
@@ -53,7 +48,7 @@ const HERO_SLIDES = [
     title: "Rich Taste of Desi ",
     highlight: "Ghee",
     desc: "Traditional slow-cooked ghee with an aroma that takes you back home. Pure, granular, and full of health.",
-    image: "https://images.unsplash.com/photo-1589116631885-3bcff84fbc95?auto=format&fit=crop&q=80&w=1000",
+    image: "/images/cow ghee 500g.png",
     bg: 'from-amber-50 to-white'
   }
 ];
@@ -118,9 +113,11 @@ export default function EcommerceHome() {
                           {slide.desc}
                         </p>
                         <div className="flex flex-col sm:flex-row gap-4 justify-center md:justify-start">
-                          <Button size="lg" className="h-16 px-10 rounded-2xl text-lg font-bold shadow-xl shadow-primary/20 group">
-                            Shop Now <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-2 transition-transform" />
-                          </Button>
+                          <Link href="/products">
+                            <Button size="lg" className="h-16 px-10 rounded-2xl text-lg font-bold shadow-xl shadow-primary/20 group">
+                              Shop Now <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-2 transition-transform" />
+                            </Button>
+                          </Link>
                           <Button variant="outline" size="lg" className="h-16 px-10 rounded-2xl text-lg font-bold">
                             View Offers
                           </Button>
@@ -165,32 +162,7 @@ export default function EcommerceHome() {
             ))}
           </section>
 
-          {/* CATEGORIES */}
-          <section className="space-y-10">
-            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4">
-              <div className="space-y-2">
-                <Badge variant="secondary" className="px-3 py-1 font-bold uppercase tracking-widest text-[10px]">Essentials</Badge>
-                <h2 className="text-3xl sm:text-4xl font-black">Popular Categories</h2>
-              </div>
-              <Button variant="link" className="font-bold text-primary p-0 h-auto">View All Categories <ChevronRight className="ml-1 h-4 w-4" /></Button>
-            </div>
-            <div className="flex flex-wrap gap-6">
-              {CATEGORIES.map((cat, i) => (
-                <Card key={i} className="flex-1 min-w-[160px] text-center border-none shadow-sm hover:shadow-md transition-all cursor-pointer rounded-2xl group overflow-hidden">
-                  <div className="p-6 space-y-4">
-                    <div className="h-24 w-24 bg-primary/10 rounded-full mx-auto flex items-center justify-center overflow-hidden group-hover:scale-110 transition-transform duration-500">
-                      {cat.image ? (
-                        <img src={cat.image} alt={cat.name} className="h-full w-full object-cover" />
-                      ) : (
-                        <span className="font-bold text-primary text-xl">{cat.name[0]}</span>
-                      )}
-                    </div>
-                    <h3 className="font-bold group-hover:text-primary transition-colors text-lg">{cat.name}</h3>
-                  </div>
-                </Card>
-              ))}
-            </div>
-          </section>
+
 
           {/* PROMO BANNERS */}
           <section className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -200,7 +172,9 @@ export default function EcommerceHome() {
                 <Badge className="bg-primary hover:bg-primary border-none px-4 py-1">Limited Offer</Badge>
                 <h3 className="text-4xl font-black text-white leading-tight">Fresh Organic<br/>Farm Milk</h3>
                 <p className="text-white/80 font-medium max-w-sm">Directly from our grass-fed cows to your table every single morning.</p>
-                <Button size="lg" className="rounded-xl font-bold px-8 h-14 text-md">Shop Milk Now</Button>
+                <Link href="/products">
+                  <Button size="lg" className="rounded-xl font-bold px-8 h-14 text-md">Shop Milk Now</Button>
+                </Link>
               </div>
             </div>
             <div className="relative rounded-[2.5rem] overflow-hidden group h-[340px]">
@@ -209,7 +183,9 @@ export default function EcommerceHome() {
                 <Badge className="bg-amber-500 hover:bg-amber-600 border-none px-4 py-1">Healthy Choice</Badge>
                 <h3 className="text-4xl font-black text-white leading-tight">Low Fat Pure<br/>Dairy Delights</h3>
                 <p className="text-white/80 font-medium max-w-sm">Perfectly balanced nutrients for your fit and healthy lifestyle.</p>
-                <Button size="lg" className="rounded-xl font-bold px-8 h-14 text-md">Explore Now</Button>
+                <Link href="/products">
+                  <Button size="lg" className="rounded-xl font-bold px-8 h-14 text-md">Explore Now</Button>
+                </Link>
               </div>
             </div>
           </section>

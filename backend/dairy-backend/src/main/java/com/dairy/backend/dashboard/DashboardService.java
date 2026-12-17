@@ -12,13 +12,13 @@ import org.springframework.stereotype.Service;
 public class DashboardService {
 
     private final OrderService orderService;
-    private final MilkCollectionService milkCollectionService; // ✅ FIXED
+    private final MilkCollectionService milkCollectionService;
     private final PackagedInventoryService inventoryService;
 
     public DashboardSummaryResponse getSummary(Integer year, Integer month) {
 
         double revenue = orderService.getTotalRevenue(year, month);
-        double milk = milkCollectionService.getMilkCollected(year, month); // ✅ correct
+        double milk = milkCollectionService.getMilkCollected(year, month);
         long products = orderService.getProductsSold(year, month);
         long lowStock = inventoryService.getLowStockItems();
 

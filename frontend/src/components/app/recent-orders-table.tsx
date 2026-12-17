@@ -1,5 +1,6 @@
 "use client"
 
+import { API_BASE_URL } from "@/lib/api";
 import { useState, useEffect } from "react"
 import {
   Card,
@@ -31,7 +32,7 @@ export function RecentOrdersTable() {
     const fetchOrders = async () => {
       try {
         const token = localStorage.getItem("token");
-        const res = await fetch("http://localhost:8080/api/dashboard/recent-orders", {
+        const res = await fetch(`${API_BASE_URL}/api/dashboard/recent-orders`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (res.ok) {

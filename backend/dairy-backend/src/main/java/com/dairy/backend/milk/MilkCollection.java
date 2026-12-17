@@ -18,7 +18,6 @@ public class MilkCollection {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // 🔗 Many entries → One farmer
     @ManyToOne
     @JoinColumn(name = "farmer_id", nullable = false)
     private Farmer farmer;

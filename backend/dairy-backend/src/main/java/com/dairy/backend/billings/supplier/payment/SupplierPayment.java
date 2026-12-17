@@ -26,7 +26,7 @@ public class SupplierPayment {
 
     private LocalDate paymentDate;
 
-    private String paymentMethod; // CASH / UPI / BANK
+    private String paymentMethod;
 
     private String referenceId;
 
